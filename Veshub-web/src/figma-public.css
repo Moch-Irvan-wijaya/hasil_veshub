@@ -1,0 +1,177 @@
+/* =========================================================
+   VES Hub – Layout PENGUNJUNG sesuai Figma (VES_HUB_.pdf, P01 Beranda)
+   Diukur dari render Figma lebar 1440 px. Dimuat SETELAH figma.css.
+   ========================================================= */
+.container { width: min(1200px, calc(100% - 48px)); max-width: none; margin-inline: auto; padding-inline: 0; }
+body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+/* ---------- Navbar ---------- */
+.v-nav { position: sticky; top: 0; z-index: 50; background: #101013; border-bottom: 1px solid #2e2e38; }
+.v-nav-inner { height: 63px; padding: 0 40px; display: flex; align-items: center; }
+.v-brand { display: flex; align-items: center; gap: 10px; color: var(--gold); font-size: 18.5px; font-weight: 800; }
+.v-brand img { width: 38px; height: 38px; object-fit: contain; }
+.v-nav-links { display: flex; gap: 27px; margin-left: 35px; }
+.v-nav-links a { font-size: 14px; font-weight: 500; color: var(--text); white-space: nowrap; }
+.v-nav-links a:hover { color: var(--gold); }
+.v-nav-links a.active { color: var(--gold); font-weight: 700; }
+.v-nav-right { margin-left: auto; display: flex; align-items: center; gap: 13px; }
+.v-cart { position: relative; display: inline-flex; color: var(--text); margin-right: 8px; }
+.v-cart:hover { color: var(--gold); }
+.v-cart-badge { position: absolute; top: -8px; right: -10px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--gold); color: #111; font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; }
+.v-btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; border-radius: 8px; font-size: 14px; font-weight: 700; border: 1px solid var(--gold); white-space: nowrap; cursor: pointer; }
+.v-btn-gold { background: var(--gold); color: #111; }
+.v-btn-gold:hover { filter: brightness(1.08); }
+.v-btn-outline { background: transparent; color: var(--gold); }
+.v-btn-outline:hover { background: rgba(245, 183, 0, 0.1); }
+.v-burger { display: none; background: none; border: 0; color: var(--text); padding: 6px; }
+@media (max-width: 1100px) {
+  .v-nav-inner { padding: 0 20px; }
+  .v-nav-links { gap: 18px; margin-left: 20px; }
+  .v-nav-links a { font-size: 13px; }
+}
+@media (max-width: 900px) {
+  .v-burger { display: inline-flex; }
+  .v-nav-links { display: none; position: absolute; top: 63px; left: 0; right: 0; flex-direction: column; gap: 0; margin: 0; background: #101013; border-bottom: 1px solid #2e2e38; padding: 8px 20px 16px; }
+  .v-nav-links.open { display: flex; }
+  .v-nav-links a { padding: 12px 0; font-size: 15px; }
+  .v-nav-right .v-btn-outline { display: none; }
+}
+
+/* ---------- Hero beranda ---------- */
+.v-hero { background: linear-gradient(180deg, #2a1f00 0%, #0b0b0d 100%); padding: 61px 0 45px; }
+.v-hero-grid { display: grid; grid-template-columns: 1fr 330px; align-items: start; gap: 40px; }
+.v-hero-text { margin-top: 53px; }
+.v-eyebrow { display: block; color: var(--gold); font-size: 12px; line-height: 14px; font-weight: 800; text-transform: uppercase; }
+.v-hero h1 { font-size: 64px; font-weight: 800; line-height: 1.05; margin: 8px 0 20px; letter-spacing: -0.5px; }
+.v-hero p { color: var(--muted); font-size: 16px; line-height: 28px; max-width: 500px; margin: 0 0 27px; }
+.v-hero-actions { display: flex; gap: 12px; }
+.v-hero-actions .v-btn { height: 56px; padding: 0 22px; font-size: 15px; font-weight: 700; }
+.v-hero-logo { display: block; width: 330px; height: 330px; object-fit: contain; justify-self: end; }
+.v-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 27px; }
+.v-stat { height: 90px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 0 20px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.v-stat strong { color: var(--gold); font-size: 26px; line-height: 31px; font-weight: 800; }
+.v-stat span { color: var(--muted); font-size: 13px; line-height: 18px; }
+@media (max-width: 800px) { .v-hero { padding: 40px 0 32px; } .v-hero-grid { grid-template-columns: 1fr; } .v-hero-text { margin-top: 0; } .v-hero h1 { font-size: 44px; } .v-hero-logo { width: 220px; height: 220px; justify-self: center; } .v-stats { grid-template-columns: repeat(2, 1fr); } }
+
+/* ---------- Section beranda ---------- */
+.v-sec { margin-top: 37px; }
+.v-sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.v-sec-wide { margin-top: 48px; }
+.v-sec-head h2 { font-size: 26px; font-weight: 800; line-height: 32px; margin: 0; }
+.v-sec-head p { margin: 6px 0 -4px; color: var(--muted); font-size: 14px; line-height: 20px; }
+.v-sec-head .v-more { font-size: 12px; font-weight: 800; color: var(--gold); padding-bottom: 6px; white-space: nowrap; }
+.v-sec-head .v-more:hover { text-decoration: underline; }
+.v-about { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.v-about article { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 24px 22px; min-height: 144px; }
+.v-about h3 { font-size: 16px; font-weight: 700; color: var(--gold); margin: 0 0 10px; line-height: 20px; }
+.v-about p { margin: 0; font-size: 14px; line-height: 21px; color: var(--muted); }
+@media (max-width: 800px) { .v-about { grid-template-columns: 1fr; } }
+
+/* ---------- Kartu berita (banner gambar 2:1 dari Figma) ---------- */
+.v-news-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.v-news { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; }
+.v-news-banner { display: block; aspect-ratio: 2 / 1; background: #0f0f13; }
+.v-news-banner img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.v-news-body { padding: 12px 18px 16px; display: flex; flex-direction: column; }
+.v-news-body h3 { font-size: 16px; font-weight: 700; line-height: 22px; min-height: 44px; margin: 0 0 8px; color: var(--text); }
+.v-news-body h3 a:hover { color: var(--gold); }
+.v-news-body p { font-size: 13px; line-height: 20px; color: var(--muted); min-height: 40px; margin: 0; }
+.v-news-meta { font-size: 13px; line-height: 18px; color: var(--muted); margin-top: 10px; }
+.v-news-link { font-size: 12px; font-weight: 800; color: var(--gold); margin-top: 10px; }
+.v-news-link:hover { text-decoration: underline; }
+@media (max-width: 900px) { .v-news-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .v-news-grid { grid-template-columns: 1fr; } }
+
+/* ---------- Baris agenda ---------- */
+.v-agenda { display: flex; flex-direction: column; gap: 13px; }
+.v-row { display: flex; align-items: center; gap: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 16px 22px; min-height: 87px; }
+.v-date { margin-right: 2px; width: 52px; height: 52px; flex: none; border-radius: 8px; background: var(--gold); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.v-date strong { font-size: 22px; font-weight: 800; }
+.v-date span { font-size: 12px; font-weight: 800; margin-top: 2px; }
+.v-row-main { flex: 1; min-width: 0; }
+.v-row-main h3 { font-size: 17px; font-weight: 700; line-height: 24px; margin: 0; }
+.v-row-main p { margin: 3px 0 0; font-size: 13px; line-height: 18px; color: var(--muted); }
+.v-pill { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+.v-pill-open { background: #17402a; color: var(--success); }
+.v-pill-closed { background: #392b17; color: var(--warning); }
+.v-pill-finished { background: var(--surface-2); color: var(--muted); }
+.v-quota { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.v-detail-btn { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 8px; background: var(--surface-2); border: 1px solid #25252d; font-size: 12px; font-weight: 700; color: var(--text); }
+.v-detail-btn:hover { border-color: var(--gold); color: var(--gold); }
+@media (max-width: 800px) { .v-row { flex-wrap: wrap; } .v-row-main { flex-basis: calc(100% - 80px); } }
+
+/* ---------- Kartu produk (Figma) ---------- */
+.v-products { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+@media (max-width: 960px) { .v-products { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) { .v-products { grid-template-columns: 1fr; } }
+.fg-product { border-radius: 14px; padding: 12px; }
+.fg-product-image { height: 231px; border-radius: 12px; background: #0f0f13; overflow: hidden; }
+.fg-product-image img { width: 100%; height: 100%; object-fit: contain; }
+.fg-badges { top: 12px; left: 12px; gap: 8px; }
+.fg-badge { border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 700; line-height: 1; background: #332a0f; color: #f5b700; border: 0; }
+.fg-badge + .fg-badge { background: #1b1500; }
+.fg-badge-info { background: #18233a !important; color: #6ea8ff; }
+.fg-product-info { padding: 11px 4px 5px; gap: 0; }
+.fg-product-info h3 { font-size: 16px; font-weight: 700; line-height: 22px; margin: 0; }
+.fg-product-info .fg-price { font-size: 22px; font-weight: 800; line-height: 30px; margin-top: 0; }
+.fg-product-info .fg-muted { font-size: 13px; line-height: 18px; margin: 7px 0 12px; }
+.fg-product-info .fg-btn { height: 44px; border-radius: 10px; font-size: 15px; font-weight: 800; padding: 0 16px; }
+.fg-soldout { font-size: 26px; }
+
+/* ---------- Footer ---------- */
+.v-footer { background: #101013; border-top: 1px solid #2e2e38; margin-top: 50px; }
+.v-footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding: 35px 0 0; }
+.v-foot-brand { display: flex; align-items: center; gap: 10px; }
+.v-foot-brand img { width: 38px; height: 38px; object-fit: contain; }
+.v-foot-brand strong { display: block; color: var(--gold); font-size: 19px; font-weight: 800; line-height: 22px; }
+.v-foot-brand small { display: block; color: var(--muted); font-size: 11px; line-height: 16px; }
+.v-footer p { color: var(--muted); font-size: 12px; line-height: 18px; max-width: 320px; margin: 6px 0 0; }
+.v-footer h3 { font-size: 13px; font-weight: 700; line-height: 20px; margin: 0 0 6px; color: var(--text); }
+.v-foot-col { display: flex; flex-direction: column; }
+.v-foot-col a, .v-foot-col span { font-size: 13px; line-height: 24.5px; color: var(--muted); }
+.v-foot-col a:hover { color: var(--gold); }
+.v-copy { color: var(--muted); font-size: 12px; line-height: 18px; padding: 27px 0 23px; }
+@media (max-width: 800px) { .v-footer-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 500px) { .v-footer-grid { grid-template-columns: 1fr; } }
+
+
+/* =========================================================
+   KATALOG MERCHANDISE – blok mandiri (aman walau bagian lain figma*.css kurang)
+   Tempel di PALING BAWAH figma-public.css
+   ========================================================= */
+.public-page-hero { padding: 46px 0 40px; background: linear-gradient(180deg, #2a1f00 0%, #0b0b0d 100%); border: 0; }
+.public-page-hero h1 { font-size: 32px; font-weight: 800; color: #f5f5f5; margin: 0 0 6px; }
+.public-page-hero p { font-size: 12px; color: #9a9aa5; margin: 0; }
+
+.fg-page { padding: 8px 0 56px; display: flex; flex-direction: column; gap: 22px; }
+.fg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+@media (max-width: 960px) { .fg-grid-3 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 640px) { .fg-grid-3 { grid-template-columns: 1fr; } }
+.data-state { padding: 28px; text-align: center; color: #9a9aa5; background: #15151a; border: 1px solid #2e2e38; border-radius: 12px; }
+
+.fg-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 8px 0; }
+.fg-field { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 700; color: #f5f5f5; }
+.fg-field input, .fg-field select { background: #15151a; color: #f5f5f5; border: 1px solid #2e2e38; border-radius: 8px; padding: 9px 12px; font-size: 13px; min-width: 130px; width: 100%; }
+.fg-field input:focus, .fg-field select:focus { outline: 2px solid rgba(245, 183, 0, 0.4); border-color: #f5b700; }
+.fg-grow { flex: 1 1 220px; }
+.fg-btn { display: inline-flex; align-items: center; justify-content: center; width: 100%; padding: 10px 16px; border-radius: 8px; border: 1px solid #f5b700; background: #f5b700; color: #111; font-size: 13px; font-weight: 800; cursor: pointer; }
+.fg-btn:hover { filter: brightness(1.08); }
+.fg-btn-inline { width: auto; }
+.fg-btn-disabled, .fg-btn:disabled { background: #1e1e25; color: #9a9aa5; border-color: #2e2e38; cursor: not-allowed; filter: none; }
+.fg-filters .fg-btn { height: 38px; }
+
+/* kartu produk */
+.fg-product { display: flex; flex-direction: column; background: #15151a; border: 1px solid #2e2e38; border-radius: 14px; padding: 12px; overflow: hidden; }
+.fg-product-image { position: relative; height: 231px; border-radius: 12px; background: #0f0f13; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.fg-product-image img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.fg-product.is-soldout .fg-product-image img { opacity: 0.45; }
+.fg-badges { position: absolute; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; z-index: 2; }
+.fg-badge { border-radius: 999px; padding: 6px 10px; font-size: 11px; font-weight: 700; line-height: 1; background: #332a0f; color: #f5b700; border: 0; }
+.fg-badge + .fg-badge { background: #1b1500; }
+.fg-badge-info { background: #18233a !important; color: #6ea8ff; }
+.fg-soldout { position: absolute; font-size: 26px; font-weight: 800; color: rgba(239, 68, 68, 0.9); transform: rotate(-8deg); }
+.fg-product-info { display: flex; flex-direction: column; padding: 11px 4px 5px; }
+.fg-product-info h3 { font-size: 16px; font-weight: 700; line-height: 22px; margin: 0; color: #f5f5f5; }
+.fg-product-info .fg-price { font-size: 22px; font-weight: 800; line-height: 30px; color: #f5b700; }
+.fg-product-info .fg-muted { font-size: 13px; line-height: 18px; color: #9a9aa5; margin: 7px 0 12px; }
+.fg-product-info .fg-btn { height: 44px; border-radius: 10px; font-size: 15px; font-weight: 800; padding: 0 16px; }

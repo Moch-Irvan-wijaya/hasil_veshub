@@ -1,0 +1,293 @@
+/* =========================================================
+   VES Hub – gaya mengikuti desain Figma (VES_HUB_.pdf, halaman Design System)
+   Dimuat SETELAH index.css (lihat main.jsx), jadi aturan di sini menimpa yang lama.
+   ========================================================= */
+:root {
+  --bg: #0b0b0d;
+  --surface: #15151a;
+  --surface-2: #1e1e25;
+  --gold: #f5b700;
+  --text: #f5f5f5;
+  --muted: #9a9aa5;
+  --border: #2e2e38;
+  --success: #22c55e;
+  --warning: #f59e0b;
+  --info: #3b82f6;
+  --danger: #ef4444;
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+body { background: var(--bg); color: var(--text); font-size: 14px; }
+
+/* ---------- Navbar ---------- */
+.navbar { background: rgba(11, 11, 13, 0.96); border-bottom: 1px solid var(--border); }
+.nav-content { min-height: 56px; gap: 18px; }
+.navbar-brand { font-size: 16px; letter-spacing: 0; color: var(--gold); gap: 8px; }
+.navbar-logo { width: 32px; height: 32px; }
+.nav-menu { gap: 20px; margin-right: auto; margin-left: 12px; }
+.nav-menu a { font-size: 12px; font-weight: 500; color: #e7e7ec; }
+.nav-menu a:hover, .nav-menu a.active { color: var(--gold); }
+.nav-buttons { align-items: center; gap: 10px; }
+.nav-buttons .btn-primary, .nav-buttons .btn-outline { padding: 7px 14px; font-size: 12px; border-radius: 6px; }
+.btn-outline { color: var(--gold); border-color: var(--gold); }
+.btn-outline:hover { background: rgba(245, 183, 0, 0.1); }
+.btn-primary { color: #111; }
+.nav-cart { position: relative; display: inline-flex; align-items: center; color: #e7e7ec; padding: 6px; }
+.nav-cart:hover { color: var(--gold); }
+.nav-cart-badge {
+  position: absolute; top: -2px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 999px; background: var(--gold); color: #111; font-size: 10px; font-weight: 800;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+
+/* ---------- Hero halaman (judul + gradasi emas) ---------- */
+.public-page-hero {
+  padding: 46px 0 40px;
+  background: linear-gradient(180deg, #3b2d04 0%, #1a1405 55%, var(--bg) 100%);
+  border: 0;
+}
+.public-page-hero h1 { font-size: 32px; font-weight: 800; color: var(--text); margin: 0 0 6px; }
+.public-page-hero p { font-size: 12px; color: var(--muted); margin: 0; }
+
+/* ---------- Tata letak umum ---------- */
+.fg-page { padding: 8px 0 56px; display: flex; flex-direction: column; gap: 22px; }
+.fg-section { padding: 26px 0 8px; }
+.fg-section-tight { padding-top: 10px; }
+.fg-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.fg-section-head h2, .fg-section-title { font-size: 20px; font-weight: 800; margin: 0 0 4px; }
+.fg-title { font-size: 28px; font-weight: 800; margin: 6px 0; }
+.fg-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.fg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.fg-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.fg-two-col { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.fg-stack { display: flex; flex-direction: column; gap: 16px; }
+@media (max-width: 960px) { .fg-grid-4 { grid-template-columns: repeat(2, 1fr); } .fg-grid-3 { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 700px) { .fg-grid-4, .fg-grid-3, .fg-grid-2, .fg-two-col { grid-template-columns: 1fr; } }
+
+.fg-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+.fg-card h2, .fg-card h3 { margin: 0 0 8px; }
+.fg-muted { color: var(--muted); font-size: 13px; }
+.fg-small { font-size: 12px; }
+.fg-gold { color: var(--gold); }
+.fg-link { color: var(--gold); font-size: 12px; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; }
+.fg-link:hover { text-decoration: underline; }
+.fg-danger-link { color: var(--danger); }
+.fg-req { color: var(--danger); }
+.fg-price { color: var(--gold); font-weight: 800; font-size: 16px; }
+.fg-price-lg { font-size: 26px; }
+.fg-strike { color: var(--muted); text-decoration: line-through; margin-right: 8px; }
+.data-state { padding: 28px; text-align: center; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.data-state-error { color: #fca5a5; border-color: rgba(239, 68, 68, 0.4); }
+.fg-breadcrumb { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); padding-top: 14px; }
+.fg-breadcrumb a:hover { color: var(--gold); }
+
+/* ---------- Tombol ---------- */
+.fg-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 100%;
+  padding: 10px 16px; border-radius: 8px; border: 1px solid var(--gold);
+  background: var(--gold); color: #111; font-size: 13px; font-weight: 800; cursor: pointer;
+}
+.fg-btn:hover { filter: brightness(1.08); }
+.fg-btn-inline { width: auto; }
+.fg-btn-ghost { background: transparent; color: var(--text); border-color: var(--border); }
+.fg-btn-ghost:hover { border-color: var(--gold); color: var(--gold); filter: none; }
+.fg-btn-disabled, .fg-btn:disabled { background: var(--surface-2); color: var(--muted); border-color: var(--border); cursor: not-allowed; filter: none; }
+.fg-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.fg-center { justify-content: center; }
+
+/* ---------- Pill status ---------- */
+.fg-pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid transparent; }
+.fg-pill-success { color: var(--success); background: rgba(34, 197, 94, 0.12); border-color: rgba(34, 197, 94, 0.35); }
+.fg-pill-warning { color: var(--warning); background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.35); }
+.fg-pill-info { color: var(--info); background: rgba(59, 130, 246, 0.12); border-color: rgba(59, 130, 246, 0.35); }
+.fg-pill-danger { color: var(--danger); background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.35); }
+.fg-pill-neutral { color: var(--muted); background: var(--surface-2); border-color: var(--border); }
+
+/* ---------- Beranda ---------- */
+.fg-home-hero { background: linear-gradient(180deg, #3b2d04 0%, #14100a 45%, var(--bg) 100%); padding: 56px 0 28px; }
+.fg-home-hero-grid { display: grid; grid-template-columns: 1.2fr 1fr; align-items: center; gap: 24px; }
+.fg-eyebrow { color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: 0.5px; }
+.fg-home-hero h1 { font-size: 56px; font-weight: 800; margin: 6px 0 12px; }
+.fg-home-hero p { color: var(--muted); max-width: 440px; font-size: 14px; }
+.fg-hero-actions { display: flex; gap: 12px; margin-top: 18px; }
+.fg-hero-logo { width: min(340px, 100%); justify-self: center; }
+.fg-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 34px; }
+.fg-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+.fg-stat strong { display: block; color: var(--gold); font-size: 22px; font-weight: 800; }
+.fg-stat span { color: var(--muted); font-size: 12px; }
+@media (max-width: 800px) { .fg-home-hero-grid { grid-template-columns: 1fr; } .fg-stats { grid-template-columns: repeat(2, 1fr); } .fg-home-hero h1 { font-size: 40px; } }
+
+/* ---------- Kartu berita ---------- */
+.fg-news-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.fg-news-banner { display: flex; align-items: center; justify-content: center; height: 150px; background: repeating-linear-gradient(135deg, #1a1405 0 14px, #231b06 14px 28px); }
+.fg-news-banner img { max-height: 120px; max-width: 70%; object-fit: contain; }
+.fg-news-banner img:not(.is-logo) { max-height: none; max-width: none; width: 100%; height: 100%; object-fit: cover; }
+.fg-news-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.fg-news-body h3 { font-size: 15px; font-weight: 800; margin: 0; }
+.fg-news-body h3 a:hover { color: var(--gold); }
+
+/* ---------- Baris agenda ---------- */
+.fg-list { display: flex; flex-direction: column; gap: 10px; }
+.fg-row { display: grid; grid-template-columns: auto 1fr auto auto auto; align-items: center; gap: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 12px 16px; }
+.fg-row-main h2, .fg-row-main h3 { font-size: 15px; font-weight: 800; margin: 0 0 3px; }
+.fg-row-main p { margin: 0; font-size: 12px; }
+.fg-date-tile { width: 48px; height: 52px; border-radius: 8px; background: var(--gold); color: #111; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.fg-date-tile strong { font-size: 18px; line-height: 1; }
+.fg-date-tile span { font-size: 11px; font-weight: 700; }
+.fg-row .fg-btn { width: auto; padding: 7px 14px; font-size: 12px; }
+@media (max-width: 800px) { .fg-row { grid-template-columns: auto 1fr; } .fg-row > :nth-child(n + 3) { grid-column: 2; justify-self: start; } }
+.fg-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.fg-chips button { background: var(--surface); color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 6px 16px; font-size: 12px; font-weight: 600; }
+.fg-chips button.active { background: var(--gold); color: #111; border-color: var(--gold); }
+.fg-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0; }
+.fg-facts p { display: flex; flex-direction: column; margin: 0; }
+.fg-facts span { color: var(--muted); font-size: 11px; }
+
+/* ---------- Kartu produk ---------- */
+.fg-product { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.fg-product-image { position: relative; height: 190px; background: #0f0f12; display: flex; align-items: center; justify-content: center; }
+.fg-product-image img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.is-soldout .fg-product-image img { opacity: 0.45; }
+.fg-badges { position: absolute; top: 10px; left: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.fg-badges-static { position: static; margin-bottom: 8px; }
+.fg-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 5px; background: rgba(245, 183, 0, 0.18); color: var(--gold); border: 1px solid rgba(245, 183, 0, 0.35); }
+.fg-badge-info { background: rgba(59, 130, 246, 0.16); color: #7db2ff; border-color: rgba(59, 130, 246, 0.4); }
+.fg-soldout { position: absolute; font-size: 22px; font-weight: 800; color: rgba(239, 68, 68, 0.85); transform: rotate(-8deg); }
+.fg-product-info { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; }
+.fg-product-info h3 { font-size: 14px; font-weight: 800; margin: 0; }
+.fg-product-info .fg-muted { font-size: 11px; margin: 0 0 6px; }
+
+/* ---------- Filter katalog ---------- */
+.fg-filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; margin: 8px 0; }
+.fg-field { display: flex; flex-direction: column; gap: 5px; font-size: 11px; font-weight: 700; color: var(--text); }
+.fg-field input, .fg-field select {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px;
+  padding: 9px 12px; font-size: 13px; min-width: 130px; width: 100%;
+}
+.fg-field input:focus, .fg-field select:focus { outline: 2px solid rgba(245, 183, 0, 0.4); border-color: var(--gold); }
+.fg-grow { flex: 1 1 220px; }
+.fg-filters .fg-btn { align-self: flex-end; height: 38px; }
+.fg-form, .fg-form-grid { display: grid; gap: 14px; }
+.fg-form-grid { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; }
+.fg-span-2 { grid-column: span 2; }
+.fg-narrow { max-width: 620px; width: 100%; margin: 0 auto; }
+
+/* ---------- Detail produk ---------- */
+.fg-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 24px; margin-top: 4px; }
+.fg-detail-image { background: #0f0f12; border: 1px solid var(--border); border-radius: 12px; min-height: 340px; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.fg-detail-image img { max-width: 100%; max-height: 420px; object-fit: contain; }
+.fg-detail-info h1 { font-size: 26px; font-weight: 800; margin: 0 0 8px; }
+.fg-price-block { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.fg-label { font-size: 13px; font-weight: 800; margin: 16px 0 8px; }
+.fg-sizes { display: flex; gap: 8px; flex-wrap: wrap; }
+.fg-sizes button { min-width: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-weight: 700; font-size: 13px; }
+.fg-sizes button.active { background: var(--gold); border-color: var(--gold); color: #111; }
+.fg-sizes button:disabled { opacity: 0.35; text-decoration: line-through; cursor: not-allowed; }
+.fg-qty { display: inline-flex; align-items: center; gap: 12px; }
+.fg-qty button { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font-size: 16px; }
+.fg-qty button:disabled { opacity: 0.4; }
+.fg-toast { margin-top: 12px; padding: 10px 14px; border-radius: 8px; background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac; font-size: 13px; }
+@media (max-width: 800px) { .fg-detail { grid-template-columns: 1fr; } }
+.fg-table-wrap { overflow-x: auto; }
+.fg-table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+.fg-table th, .fg-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border); font-size: 13px; }
+.fg-table th { color: var(--gold); font-size: 12px; }
+
+/* ---------- Keranjang / pesanan ---------- */
+.fg-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 52px 20px; color: var(--muted); }
+.fg-empty h2 { color: var(--text); font-size: 18px; margin: 4px 0 0; }
+.fg-cart-item { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--border); align-items: center; }
+.fg-cart-item:last-child { border-bottom: 0; }
+.fg-thumb { width: 64px; height: 64px; border-radius: 8px; background: #0f0f12; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.fg-thumb img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.fg-cart-main { display: flex; flex-direction: column; gap: 6px; }
+.fg-cart-side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.fg-summary { display: flex; flex-direction: column; gap: 10px; position: sticky; top: 76px; }
+.fg-sum { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 13px; }
+.fg-sum span { color: var(--muted); }
+.fg-sum strong { color: var(--text); text-align: right; }
+.fg-sum-total { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 4px; }
+.fg-sum-total span { color: var(--text); font-weight: 700; }
+.fg-sum-total .fg-price { font-size: 20px; }
+.fg-notice { padding: 12px 14px; border-radius: 8px; background: rgba(59, 130, 246, 0.1); border: 1px solid rgba(59, 130, 246, 0.3); font-size: 12px; color: #cfe0ff; }
+.fg-notice strong { display: block; margin-bottom: 4px; color: #fff; }
+.fg-notice p { margin: 0; }
+.fg-notice-ok { background: rgba(34, 197, 94, 0.1); border-color: rgba(34, 197, 94, 0.35); color: #bbf7d0; }
+.fg-alert { padding: 10px 14px; border-radius: 8px; background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); color: #fecaca; font-size: 13px; margin: 6px 0; }
+.fg-success { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.fg-check { width: 52px; height: 52px; border-radius: 50%; background: rgba(34, 197, 94, 0.15); color: var(--success); display: flex; align-items: center; justify-content: center; font-size: 26px; }
+.fg-code { font-size: 30px; font-weight: 800; letter-spacing: 2px; color: var(--gold); background: var(--surface-2); border: 1px dashed var(--gold); border-radius: 10px; padding: 10px 24px; }
+.fg-kv { width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 8px; text-align: left; }
+.fg-kv p { display: flex; justify-content: space-between; gap: 16px; margin: 0; font-size: 13px; }
+.fg-kv span { color: var(--muted); }
+.fg-qris { width: 190px; border-radius: 10px; background: #fff; padding: 6px; }
+.fg-check-form { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.fg-order-result { max-width: 720px; width: 100%; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+.fg-order-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.fg-order-head h2 { margin: 0; font-size: 22px; letter-spacing: 1px; }
+.fg-items { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 10px 0; display: flex; flex-direction: column; gap: 10px; }
+.fg-upload { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid var(--border); padding-top: 14px; }
+.fg-upload input[type="file"] { color: var(--muted); font-size: 12px; }
+.fg-proof { max-width: 260px; border-radius: 8px; border: 1px solid var(--border); }
+
+/* ---------- Berita detail, divisi ---------- */
+.fg-article-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+@media (max-width: 800px) { .fg-article-layout { grid-template-columns: 1fr; } }
+.fg-article p { line-height: 1.7; color: #d6d6dd; }
+.fg-article-banner { height: 220px; border-radius: 10px; margin-bottom: 16px; display: flex; align-items: center; justify-content: center; background: repeating-linear-gradient(135deg, #1a1405 0 14px, #231b06 14px 28px); overflow: hidden; }
+.fg-article-banner img.is-logo { max-height: 170px; }
+.fg-article-banner img:not(.is-logo) { width: 100%; height: 100%; object-fit: cover; }
+.fg-aside-title { font-size: 15px; }
+.fg-related { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.fg-related:last-child { border-bottom: 0; }
+.fg-related:hover strong { color: var(--gold); }
+.fg-division-title { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.fg-division-title h2 { font-size: 16px; margin: 0; }
+.fg-num { width: 28px; height: 28px; border-radius: 50%; background: var(--gold); color: #111; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+.fg-list-plain { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+
+/* ---------- Judul di dalam kartu ---------- */
+.fg-card h3.fg-gold, .fg-card h2.fg-section-title { font-size: 15px; font-weight: 800; }
+.fg-card h2.fg-gold { font-size: 18px; font-weight: 800; }
+.fg-card .fg-order-head h2 { font-size: 22px; }
+
+/* ---------- Footer ---------- */
+.footer { background: var(--bg); border-top: 1px solid var(--border); margin-top: 20px; }
+.footer-content { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1.2fr; gap: 28px; padding: 36px 0 26px; }
+.footer-logo { display: flex; align-items: center; gap: 10px; }
+.footer-logo img { width: 34px; height: 34px; object-fit: contain; }
+.footer-logo h2 { font-size: 15px; color: var(--gold); margin: 0; font-weight: 800; }
+.footer-logo small { color: var(--muted); font-size: 11px; }
+.footer-brand p { font-size: 12px; color: var(--muted); max-width: 260px; margin: 10px 0 0; }
+.footer-links { display: flex; flex-direction: column; gap: 6px; }
+.footer-links a, .footer-links span { margin: 0; padding: 0; line-height: 1.5; }
+.footer h3 { font-size: 12px; font-weight: 800; color: var(--text); margin: 0 0 4px; }
+.footer-links a, .footer-links span { font-size: 12px; color: var(--muted); }
+.footer-links a:hover { color: var(--gold); }
+.footer-bottom { color: var(--muted); font-size: 12px; padding: 14px 0 22px; text-align: left; width: min(1160px, 90%); margin: 0 auto; border: 0; }
+@media (max-width: 800px) { .footer-content { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 500px) { .footer-content { grid-template-columns: 1fr; } }
+
+/* ---------- Dashboard (anggota & admin) ---------- */
+.fg-stats-dash, .fg-stats-5 { margin-top: 0; }
+.fg-stats-5 { grid-template-columns: repeat(5, 1fr); }
+@media (max-width: 900px) { .fg-stats-5 { grid-template-columns: repeat(2, 1fr); } }
+.fg-green { color: var(--success) !important; }
+.fg-pill { white-space: nowrap; }
+.fg-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.fg-actions-cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.fg-btn-sm { padding: 6px 12px; font-size: 12px; width: auto; }
+.fg-btn-danger { background: transparent; color: #fca5a5; border-color: rgba(239, 68, 68, 0.5); }
+.fg-btn-danger:hover { background: rgba(239, 68, 68, 0.12); filter: none; }
+.fg-mini-input, .fg-field textarea {
+  background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 10px; font-size: 13px; width: 100%;
+}
+.fg-mini-input { width: 150px; }
+.fg-field textarea { resize: vertical; }
+.fg-modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.7); display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto; z-index: 100; }
+.fg-modal { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: min(720px, 100%); }
+.fg-modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.fg-modal-head h2 { margin: 0; font-size: 18px; }
+.fg-avatar { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); }
+.dashboard-content.fg-stack { gap: 18px; }
