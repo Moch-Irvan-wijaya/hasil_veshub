@@ -1,17 +1,28 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import DashboardLayout from "../../layouts/DashboardLayout";
 import DataState from "../../components/common/DataState";
+import Pagination from "../../components/common/Pagination";
+import NewsBanner from "../../components/public/NewsBanner";
 import useFetch from "../../hooks/useFetch";
-import { fmtDate, fmtTime, rupiah } from "../../services/veshub";
+import { fmtDate, fmtTime, getEvents, getProducts, resolveImage, rupiah, toWIB } from "../../services/veshub";
 import { adminDelete, adminGet, adminPost, adminPut, listOf } from "../../services/dashboard";
-import { Modal, Notice, ORDER_STATUS, REG_STATUS, StatusPill, useAction } from "./shared";
+import { Notice, useAction } from "./shared";
 
-const Admin = ({ children }) => <DashboardLayout role="admin">{children}</DashboardLayout>;
+const Admin = ({ title, children }) => <DashboardLayout role="admin" title={title}>{children}</DashboardLayout>;
+
+function Head({ title, sub, action }) {
+  return (
+    <div className="va-head">
+      <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+      {action}
+    </div>
+  );
+}
 
 function Chips({ options, value, onChange }) {
   return (
-    <div className="fg-chips">
+    <div className="fg-chips va-chips">
       {options.map(([label, v]) => (
         <button key={v} type="button" className={value === v ? "active" : ""} onClick={() => onChange(v)}>{label}</button>
       ))}
@@ -19,40 +30,84 @@ function Chips({ options, value, onChange }) {
   );
 }
 
-/* ================= DASHBOARD ================= */
+/** Dialog konfirmasi Figma A02-B / A02-C / A03B. */
+function Dialog({ tone = "ok", title, sub, onClose, children }) {
+  return (
+    <div className="fg-modal-backdrop" onClick={onClose}>
+      <div className="va-dialog" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="va-dialog-head">
+          <span className={`va-dialog-icon va-${tone}`} aria-hidden="true">{tone === "ok" ? "✓" : "✕"}</span>
+          <div><h2>{title}</h2>{sub && <p>{sub}</p>}</div>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const Rows = ({ rows }) => (
+  <dl className="va-kv">{rows.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+);
+
+const when = (v) => (v ? `${fmtDate(v)} ${fmtTime(v)}` : "-");
+const dt = (v) => (v ? toWIB(v).slice(0, 16).replace(" ", "T") : "");
+const phoneMask = (p) => (p ? `${String(p).slice(0, 4)}xxxx` : "-");
+const STATUS_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected", waiting_validation: "Waiting Validation", paid: "Paid", open: "Open", closed: "Closed", finished: "Finished" };
+const Pill = ({ s }) => <span className={`v-pill v-pill-${s}`}>{STATUS_LABEL[s] || s}</span>;
+const Del = ({ onClick }) => <button type="button" className="va-btn va-btn-red" onClick={onClick}>Hapus</button>;
+const Edit = ({ onClick }) => <button type="button" className="va-btn va-btn-dark" onClick={onClick}>Edit</button>;
+
+/* ================= A01 DASHBOARD ================= */
 export function AdminDashboard() {
   const { data: s, loading, error } = useFetch(() => adminGet("/admin/dashboard"));
-  const cards = s && [
-    [s.active_members, "Anggota aktif"],
-    [s.available_products, "Produk tersedia"],
-    [s.paid_orders, "Pesanan Paid"],
-    [rupiah(s.total_sales), "Total penjualan"],
-    [s.open_events, "Event dibuka"],
-  ];
-  const todo = s && [
-    [s.pending_orders, "Pembayaran menunggu validasi", "/admin/pesanan"],
-    [s.pending_registrations, "Pendaftaran event menunggu", "/admin/event"],
-    [s.pending_members, "Anggota menunggu persetujuan", "/admin/keanggotaan"],
-  ];
+  const paid = useFetch(() => adminGet("/admin/orders", { status: "paid" }).then(listOf));
 
   return (
-    <Admin>
+    <Admin title="Dashboard Ringkasan">
       <DataState loading={loading} error={error}>
         {s && (
           <>
-            <div className="fg-stats fg-stats-5">
-              {cards.map(([v, l]) => <div className="fg-stat" key={l}><strong>{v}</strong><span>{l}</span></div>)}
+            <div className="va-stats">
+              {[
+                ["Anggota Aktif", s.active_members, "Status Approved"],
+                ["Merchandise Tayang", s.available_products, "Status Tersedia"],
+                ["Total Penjualan", rupiah(s.total_sales), `${s.paid_orders} pesanan Paid`, "green"],
+                ["Event Aktif", s.open_events, "Status Open"],
+              ].map(([l, v, sub, tone]) => (
+                <div className="va-stat" key={l}><span>{l}</span><strong className={tone}>{v}</strong><small>{sub}</small></div>
+              ))}
             </div>
-            <h2 className="fg-section-title">Perlu Ditindaklanjuti</h2>
-            <div className="fg-grid-3">
-              {todo.map(([n, l, to]) => (
-                <article className="fg-card" key={l}>
-                  <strong className="fg-price fg-price-lg">{n}</strong>
-                  <p className="fg-muted">{l}</p>
-                  <Link className="fg-link" to={to}>Buka →</Link>
+
+            <h2 className="va-h2">Antrean Validasi</h2>
+            <div className="va-queue">
+              {[
+                ["Pendaftaran anggota Pending", s.pending_members, "Validasi Anggota", "/admin/keanggotaan"],
+                ["Bukti bayar Waiting Validation", s.pending_orders, "Validasi Pembayaran", "/admin/pesanan"],
+                ["Pendaftaran event Pending", s.pending_registrations, "Validasi Event", "/admin/validasi-event"],
+              ].map(([l, n, btn, to]) => (
+                <article key={l}>
+                  <div><p>{l}</p><strong>{n}</strong></div>
+                  <Link to={to} className="v-btn v-btn-outline va-queue-btn">{btn}</Link>
                 </article>
               ))}
             </div>
+
+            <h2 className="va-h2">Pesanan Paid Terbaru</h2>
+            <table className="v-dtable va-table">
+              <thead><tr><th>Kode</th><th>Pembeli</th><th>Tipe</th><th>Total</th><th>Divalidasi oleh</th></tr></thead>
+              <tbody>
+                {(paid.data || []).slice(0, 4).map((o) => (
+                  <tr key={o.id}>
+                    <td>{o.order_code}</td>
+                    <td>{o.buyer_name}</td>
+                    <td><span className={o.is_member ? "va-type va-type-member" : "va-type"}>{o.is_member ? "Anggota" : "Pengunjung"}</span></td>
+                    <td>{rupiah(o.total_price)}</td>
+                    <td>{o.payment?.validated_by || "Admin VES"} · {when(o.payment?.validated_at)}</td>
+                  </tr>
+                ))}
+                {paid.data?.length === 0 && <tr><td colSpan={5} className="va-empty">Belum ada pesanan Paid.</td></tr>}
+              </tbody>
+            </table>
           </>
         )}
       </DataState>
@@ -60,460 +115,652 @@ export function AdminDashboard() {
   );
 }
 
-/* ================= PESANAN ================= */
-export function AdminOrders() {
-  const [status, setStatus] = useState("waiting_validation");
+/* ================= A02 VALIDASI ANGGOTA ================= */
+const CAMPUS = /@student\.upnjatim\.ac\.id$/i;
+const MEMBER_TABS = ["pending", "approved", "rejected"];
+
+export function AdminMembership() {
+  const [status, setStatus] = useState("pending");
   const [tick, setTick] = useState(0);
   const { data, loading, error } = useFetch(
-    () => adminGet("/admin/orders", status ? { status } : {}).then(listOf),
-    [status, tick]
+    () => Promise.all(MEMBER_TABS.map((s) => adminGet("/admin/members", { status: s }))),
+    [tick]
   );
-  const [rejectId, setRejectId] = useState(null);
-  const [reason, setReason] = useState("");
+  const pages = Object.fromEntries(MEMBER_TABS.map((s, i) => [s, data?.[i]]));
+  const rows = listOf(pages[status]);
+  const [confirm, setConfirm] = useState(null); // { member, action }
   const act = useAction();
 
-  const decide = async (id, action) => {
-    const ok = await act.run(
-      () => adminPost(`/admin/orders/${id}/validate-payment`, { action, reason }),
-      action === "approve" ? "Pembayaran disetujui, stok berkurang." : "Pembayaran ditolak."
-    );
-    if (ok) {
-      setRejectId(null);
-      setReason("");
+  const decide = async () => {
+    const { member, action } = confirm;
+    if (await act.run(() => adminPost(`/admin/members/${member.id}/${action}`, {}), action === "approve" ? "Anggota disetujui." : "Anggota ditolak.")) {
+      setConfirm(null);
       setTick((t) => t + 1);
     }
   };
 
   return (
-    <Admin>
-      <h2 className="fg-section-title">Validasi Pembayaran</h2>
-      <Chips
-        value={status}
-        onChange={(v) => { setStatus(v); act.setError(""); act.setOk(""); }}
-        options={[["Waiting Validation", "waiting_validation"], ["Pending", "pending"], ["Paid", "paid"], ["Rejected", "rejected"], ["Semua", ""]]}
-      />
-      <Notice error={act.error} ok={act.ok} />
+    <Admin title="Validasi Pendaftaran Anggota">
+      <Head title="Validasi Anggota" sub="Setujui atau tolak pendaftaran anggota baru. Email harus berdomain kampus." />
+      <Chips value={status} onChange={setStatus} options={MEMBER_TABS.map((s) => [`${STATUS_LABEL[s]} (${pages[s]?.total ?? 0})`, s])} />
+      <Notice error={confirm ? "" : act.error} ok={act.ok} />
       <DataState loading={loading} error={error}>
-        <div className="fg-card fg-table-wrap">
-          <table className="fg-table">
-            <thead><tr><th>Kode</th><th>Pembeli</th><th>Item</th><th>Total</th><th>Status</th><th>Aksi</th></tr></thead>
-            <tbody>
-              {(data || []).map((o) => (
-                <tr key={o.id}>
-                  <td><strong>{o.order_code}</strong><br /><small className="fg-muted">{fmtDate(o.created_at)}</small></td>
-                  <td>{o.buyer_name}<br /><small className="fg-muted">{o.buyer_email} · {o.buyer_phone || "-"}</small></td>
-                  <td>{o.items.map((it, i) => <div key={i}>{it.name}{it.size ? ` (${it.size})` : ""} ×{it.quantity}</div>)}</td>
-                  <td>{rupiah(o.total_price)}</td>
-                  <td><StatusPill map={ORDER_STATUS} value={o.status} />{o.payment?.rejection_reason && <><br /><small className="fg-muted">{o.payment.rejection_reason}</small></>}</td>
-                  <td className="fg-actions-cell">
-                    {o.payment && <a className="fg-link" href={o.payment.proof_url} target="_blank" rel="noreferrer">Lihat bukti</a>}
-                    {o.status === "waiting_validation" && (rejectId === o.id ? (
-                      <>
-                        <input className="fg-mini-input" placeholder="Alasan penolakan" aria-label="Alasan penolakan" value={reason} onChange={(e) => setReason(e.target.value)} />
-                        <button type="button" className="fg-btn fg-btn-danger fg-btn-sm" disabled={act.busy} onClick={() => decide(o.id, "reject")}>Kirim Tolak</button>
-                        <button type="button" className="fg-link" onClick={() => setRejectId(null)}>Batal</button>
-                      </>
-                    ) : (
-                      <>
-                        <button type="button" className="fg-btn fg-btn-sm" disabled={act.busy} onClick={() => decide(o.id, "approve")}>Setujui</button>
-                        <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" onClick={() => { setRejectId(o.id); setReason(""); }}>Tolak</button>
-                      </>
-                    ))}
-                  </td>
-                </tr>
-              ))}
-              {(data || []).length === 0 && <tr><td colSpan={6} className="fg-muted">Tidak ada pesanan pada filter ini.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        <table className="v-dtable va-table">
+          <thead><tr><th>Nama</th><th>Email Kampus</th><th>NIM</th><th>Tgl Daftar</th><th>Cek Domain</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {rows.map((m) => (
+              <tr key={m.id}>
+                <td><strong>{m.name}</strong></td><td>{m.email}</td><td>{m.member_profile?.nim || "-"}</td><td>{fmtDate(m.created_at)}</td>
+                <td>{CAMPUS.test(m.email) ? <span className="v-pill v-pill-open">Valid</span> : <span className="v-pill v-pill-rejected">Tidak valid</span>}</td>
+                <td className="va-actions">
+                  {m.status === "pending" ? (
+                    <>
+                      <button type="button" className="va-btn va-btn-green" onClick={() => { act.setError(""); setConfirm({ member: m, action: "approve" }); }}>Setujui</button>
+                      <button type="button" className="va-btn va-btn-red" onClick={() => { act.setError(""); setConfirm({ member: m, action: "reject" }); }}>Tolak</button>
+                    </>
+                  ) : <Pill s={m.status} />}
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={6} className="va-empty">Tidak ada anggota pada filter ini.</td></tr>}
+          </tbody>
+        </table>
       </DataState>
+      <p className="v-callout v-callout-blue">Admin pemvalidasi dan waktu validasi dicatat otomatis (KF-23). Akun Approved dapat login dan mendapat diskon. Akun Rejected tidak dapat login.</p>
+
+      {confirm && (() => {
+        const ok = confirm.action === "approve";
+        const m = confirm.member;
+        return (
+          <Dialog
+            tone={ok ? "ok" : "bad"}
+            title={ok ? "Setujui Pendaftaran Anggota?" : "Tolak Pendaftaran Anggota?"}
+            sub={ok ? "Periksa kembali data pendaftar sebelum menyetujui." : "Pendaftar tidak akan bisa login setelah ditolak."}
+            onClose={() => setConfirm(null)}
+          >
+            <Rows rows={[["Nama", m.name], ["Email Kampus", m.email], ["NIM", m.member_profile?.nim || "-"], ["Tgl Daftar", fmtDate(m.created_at)],
+              ["Cek Domain", CAMPUS.test(m.email) ? <span className="va-green">Valid</span> : <span className="va-red">Tidak valid</span>]]} />
+            <p className={`v-callout ${ok ? "v-callout-green" : "va-callout-red"}`}>
+              {ok ? "Akun berubah menjadi Approved: dapat login dan mendapat diskon merchandise otomatis (AB-03)." : "Akun berubah menjadi Rejected: tidak dapat login."}
+              <br />Admin pemvalidasi dan waktu validasi dicatat otomatis (KF-23).
+            </p>
+            <Notice error={act.error} />
+            <div className="va-dialog-actions">
+              <button type="button" className={`va-btn ${ok ? "va-btn-green" : "va-btn-red"}`} disabled={act.busy} onClick={decide}>{ok ? "Ya, Setujui" : "Ya, Tolak"}</button>
+              <button type="button" className="va-btn va-btn-dark" onClick={() => setConfirm(null)}>Batal</button>
+            </div>
+          </Dialog>
+        );
+      })()}
     </Admin>
   );
 }
 
-/* ================= CRUD GENERIK ================= */
-function Crud({ title, url, columns, fields, toForm, rowActions, hint }) {
+/* ================= A03 VALIDASI PEMBAYARAN ================= */
+export function AdminOrders() {
   const [tick, setTick] = useState(0);
-  const reload = () => setTick((t) => t + 1);
-  const { data, loading, error } = useFetch(() => adminGet(url).then(listOf), [url, tick]);
-  const [modal, setModal] = useState(null);
-  const [form, setForm] = useState({});
+  const { data, loading, error } = useFetch(() => adminGet("/admin/orders", { status: "waiting_validation" }).then(listOf), [tick]);
+  const products = useFetch(getProducts);
+  const [selId, setSelId] = useState(null);
+  const [rejecting, setRejecting] = useState(false);
+  const [reason, setReason] = useState("");
   const act = useAction();
+  const list = data || [];
+  const o = list.find((x) => x.id === selId) || list[0];
 
-  const blank = () => Object.fromEntries(fields.map((f) => [f.name, f.default ?? ""]));
-  const open = (row) => { setForm(row ? toForm(row) : blank()); act.setError(""); act.setOk(""); setModal({ row }); };
+  const stockOf = (it) => {
+    const p = (products.data || []).find((x) => x.id === it.product_id);
+    if (!p) return null;
+    return it.size ? p.sizes?.find((s) => s.size === it.size)?.stock ?? 0 : p.total_stock ?? p.stock;
+  };
 
-  const submit = async (e) => {
-    e.preventDefault();
-    const body = Object.fromEntries(
-      fields.map((f) => {
-        const v = form[f.name];
-        return [f.name, v === "" || v == null ? null : f.type === "number" ? Number(v) : v];
-      })
-    );
-    const ok = await act.run(() => (modal.row ? adminPut(`${url}/${modal.row.id}`, body) : adminPost(url, body)), "Data tersimpan.");
-    if (ok) { setModal(null); reload(); }
+  const decide = async (action) => {
+    if (await act.run(
+      () => adminPost(`/admin/orders/${o.id}/validate-payment`, { action, reason }),
+      action === "approve" ? `Pembayaran ${o.order_code} disetujui, stok berkurang.` : `Pembayaran ${o.order_code} ditolak.`
+    )) {
+      setRejecting(false);
+      setReason("");
+      setSelId(null);
+      setTick((t) => t + 1);
+    }
   };
-  const remove = async (row) => {
-    if (!window.confirm("Hapus data ini?")) return;
-    if (await act.run(() => adminDelete(`${url}/${row.id}`), "Data dihapus.")) reload();
-  };
-  const doAction = async (fn, msg) => { if (await act.run(fn, msg)) reload(); };
 
   return (
-    <>
-      <div className="fg-toolbar">
-        <h2 className="fg-section-title">{title}</h2>
-        <button type="button" className="fg-btn fg-btn-inline" onClick={() => open(null)}>+ Tambah</button>
-      </div>
-      {hint && <p className="fg-muted fg-small">{hint}</p>}
-      <Notice error={modal ? "" : act.error} ok={act.ok} />
+    <Admin title="Validasi Pembayaran">
+      <Head title="Validasi Pembayaran" sub="Periksa bukti bayar. Stok berkurang otomatis pada ukuran yang dipesan saat disetujui." />
+      <Notice error={rejecting ? "" : act.error} ok={act.ok} />
       <DataState loading={loading} error={error}>
-        <div className="fg-card fg-table-wrap">
-          <table className="fg-table">
-            <thead><tr>{columns.map((c) => <th key={c.label}>{c.label}</th>)}<th>Aksi</th></tr></thead>
+        <div className="va-split">
+          <table className="v-dtable va-table va-pick">
+            <thead><tr><th>Kode</th><th>Pembeli</th><th>Total</th><th>Status</th></tr></thead>
             <tbody>
-              {(data || []).map((row) => (
-                <tr key={row.id}>
-                  {columns.map((c) => <td key={c.label}>{c.render(row)}</td>)}
-                  <td className="fg-actions-cell">
-                    {rowActions?.(row, { doAction, reload, open })}
-                    <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" onClick={() => open(row)}>Ubah</button>
-                    <button type="button" className="fg-btn fg-btn-danger fg-btn-sm" onClick={() => remove(row)}>Hapus</button>
-                  </td>
+              {list.map((x) => (
+                <tr key={x.id} className={x === o ? "on" : ""} onClick={() => setSelId(x.id)} tabIndex={0} onKeyDown={(e) => e.key === "Enter" && setSelId(x.id)}>
+                  <td>{x.order_code}</td><td>{x.buyer_name}</td><td>{rupiah(x.total_price)}</td><td><Pill s={x.status} /></td>
                 </tr>
               ))}
-              {(data || []).length === 0 && <tr><td colSpan={columns.length + 1} className="fg-muted">Belum ada data.</td></tr>}
+              {list.length === 0 && <tr><td colSpan={4} className="va-empty">Tidak ada bukti bayar yang menunggu validasi.</td></tr>}
             </tbody>
           </table>
+
+          {o && (() => {
+            const normal = o.total_price + o.discount_amount;
+            const checks = o.items.map((it) => ({ it, stock: stockOf(it) }));
+            return (
+              <aside className="va-card va-order">
+                <div className="va-order-head">
+                  <h3>Pesanan {o.order_code}</h3>
+                  <span className={o.is_member ? "va-type va-type-member" : "va-type"}>{o.is_member ? "Anggota" : "Pengunjung"}</span>
+                </div>
+                <Rows rows={[["Pembeli", o.buyer_name], ["Tanggal pesanan", fmtDate(o.created_at)]]} />
+                <hr />
+                <Rows rows={o.items.map((it) => [`${it.name} · ${it.size ? `Ukuran ${it.size}` : "Tanpa ukuran"}`, `${it.quantity} × ${rupiah(it.price)}`])} />
+                <hr />
+                <Rows rows={[
+                  ["Subtotal normal", rupiah(normal)],
+                  ...(o.discount_amount > 0 ? [["Potongan diskon anggota", <span className="va-green" key="d">-{rupiah(o.discount_amount)}</span>]] : []),
+                  ["Total", <span className="va-total" key="t">{rupiah(o.total_price)}</span>],
+                ]} />
+                <h4>Bukti Bayar</h4>
+                <a href={o.payment?.proof_url} target="_blank" rel="noreferrer" className="va-proof">
+                  {o.payment ? <img src={o.payment.proof_url} alt={`Bukti bayar ${o.order_code}`} /> : <span>Belum ada bukti</span>}
+                </a>
+                <h4>Pemeriksaan Stok (per ukuran)</h4>
+                {checks.map(({ it, stock }, i) => {
+                  const ok = stock == null || stock >= it.quantity;
+                  return (
+                    <p key={i} className={ok ? "va-check va-green" : "va-check va-red"}>
+                      {it.name}{it.size ? ` ukuran ${it.size}` : ""}: stok {stock ?? "?"}, dipesan {it.quantity} {ok ? "✓" : "✕ stok tidak cukup"}
+                    </p>
+                  );
+                })}
+                <div className="va-order-actions">
+                  <button type="button" className="va-btn va-btn-green" disabled={act.busy} onClick={() => decide("approve")}>Setujui (Paid + kurangi stok)</button>
+                  <button type="button" className="va-btn va-btn-red" disabled={act.busy} onClick={() => { act.setError(""); setRejecting(true); }}>Tolak</button>
+                </div>
+                <small className="va-note">Tercatat: admin pemvalidasi + waktu validasi (KF-23)</small>
+              </aside>
+            );
+          })()}
         </div>
       </DataState>
 
-      {modal && (
-        <Modal title={`${modal.row ? "Ubah" : "Tambah"} ${title}`} onClose={() => setModal(null)}>
-          <form className="fg-form-grid" onSubmit={submit}>
-            {fields.map((f) => (
-              <label className={`fg-field ${f.wide ? "fg-span-2" : ""}`} key={f.name}>
-                <span>{f.label}{f.required ? " *" : ""}</span>
-                {f.type === "textarea" ? (
-                  <textarea rows={4} required={f.required} value={form[f.name] ?? ""} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
-                ) : f.type === "select" ? (
-                  <select required={f.required} value={form[f.name] ?? ""} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })}>
-                    {f.options.map(([l, v]) => <option key={v} value={v}>{l}</option>)}
-                  </select>
-                ) : (
-                  <input type={f.type || "text"} required={f.required} step={f.type === "number" ? "any" : undefined} placeholder={f.placeholder} value={form[f.name] ?? ""} onChange={(e) => setForm({ ...form, [f.name]: e.target.value })} />
-                )}
-              </label>
-            ))}
-            <div className="fg-span-2"><Notice error={act.error} /></div>
-            <div className="fg-span-2 fg-actions">
-              <button type="submit" className="fg-btn fg-btn-inline" disabled={act.busy}>{act.busy ? "Menyimpan..." : "Simpan"}</button>
-              <button type="button" className="fg-btn fg-btn-ghost fg-btn-inline" onClick={() => setModal(null)}>Batal</button>
-            </div>
-          </form>
-        </Modal>
+      {rejecting && o && (
+        <Dialog tone="bad" title="Tolak Pembayaran?" sub={`Pesanan ${o.order_code} · ${o.buyer_name} · ${rupiah(o.total_price)}`} onClose={() => setRejecting(false)}>
+          <label className="v-field">
+            <span>Alasan penolakan *</span>
+            <textarea rows={4} required placeholder="Contoh: nominal transfer tidak sesuai total pesanan." value={reason} onChange={(e) => setReason(e.target.value)} />
+            <small className="fg-muted">Alasan ditampilkan ke pembeli pada halaman Cek Pesanan.</small>
+          </label>
+          <Notice error={act.error} />
+          <div className="va-dialog-actions">
+            <button type="button" className="va-btn va-btn-red" disabled={act.busy || !reason.trim()} onClick={() => decide("reject")}>Tolak Pembayaran</button>
+            <button type="button" className="va-btn va-btn-dark" onClick={() => setRejecting(false)}>Batal</button>
+          </div>
+        </Dialog>
       )}
-    </>
+    </Admin>
   );
 }
 
-const dt = (v) => (v ? String(v).slice(0, 16) : "");
-
-/* ================= EVENT & PANITIA ================= */
-const EVENT_FIELDS = [
-  { name: "title", label: "Judul event", required: true, wide: true },
-  { name: "description", label: "Deskripsi", type: "textarea", wide: true },
-  { name: "location", label: "Lokasi" },
-  { name: "quota", label: "Kuota peserta (0 = tanpa batas)", type: "number", default: 0 },
-  { name: "event_date", label: "Tanggal & jam event", type: "datetime-local" },
-  { name: "registration_deadline", label: "Batas pendaftaran", type: "datetime-local" },
-  { name: "status", label: "Status", type: "select", default: "open", options: [["Open", "open"], ["Closed", "closed"], ["Finished", "finished"]] },
-];
-
-function Registrations() {
-  const [status, setStatus] = useState("pending");
-  const [type, setType] = useState("");
+/* ================= A04 VALIDASI EVENT ================= */
+export function AdminEventValidation() {
+  const events = useFetch(() => adminGet("/admin/events").then(listOf));
+  const pub = useFetch(getEvents);
+  const [eventId, setEventId] = useState("");
+  const [type, setType] = useState("participant");
   const [tick, setTick] = useState(0);
-  const { data, loading, error } = useFetch(
-    () => adminGet("/admin/registrations", { ...(status && { status }), ...(type && { type }) }).then(listOf),
-    [status, type, tick]
+  const ev = (events.data || []).find((e) => String(e.id) === String(eventId)) || events.data?.[0];
+  const regs = useFetch(
+    () => (ev ? adminGet("/admin/registrations", { event_id: ev.id, type }) : Promise.resolve(null)),
+    [ev?.id, type, tick]
   );
+  const rows = listOf(regs.data);
   const act = useAction();
+  const filled = (pub.data || []).find((e) => e.id === ev?.id)?.participants_count ?? 0;
+
   const decide = async (id, action) => {
     if (await act.run(() => adminPost(`/admin/registrations/${id}/${action}`, {}), action === "approve" ? "Pendaftaran disetujui." : "Pendaftaran ditolak.")) setTick((t) => t + 1);
   };
+  const isP = type === "participant";
 
   return (
-    <>
-      <h2 className="fg-section-title">Validasi Pendaftaran Event</h2>
-      <Chips value={status} onChange={setStatus} options={[["Pending", "pending"], ["Approved", "approved"], ["Rejected", "rejected"], ["Semua", ""]]} />
-      <Chips value={type} onChange={setType} options={[["Semua tipe", ""], ["Peserta", "participant"], ["Panitia", "committee"]]} />
-      <Notice error={act.error} ok={act.ok} />
-      <DataState loading={loading} error={error}>
-        <div className="fg-card fg-table-wrap">
-          <table className="fg-table">
-            <thead><tr><th>Event</th><th>Tipe</th><th>Nama</th><th>Detail</th><th>Status</th><th>Aksi</th></tr></thead>
+    <Admin title={`Validasi Pendaftaran Event - ${isP ? "Peserta" : "Panitia"}`}>
+      <Head title="Validasi Pendaftaran Event" sub="Validasi peserta (pengunjung) dan panitia (anggota)." />
+      <DataState loading={events.loading} error={events.error}>
+        <div className="va-event-top">
+          <label className="v-field">
+            <span>Event</span>
+            <select value={ev?.id ?? ""} onChange={(e) => setEventId(e.target.value)}>
+              {(events.data || []).map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
+            </select>
+          </label>
+          {ev && (
+            <div className="va-card va-quota">
+              <small>Kuota peserta (Approved)</small>
+              <div><strong>{filled} / {ev.quota || "∞"}</strong><span className="v-event-bar"><span style={{ width: `${ev.quota ? Math.min(100, (filled / ev.quota) * 100) : 0}%` }} /></span></div>
+            </div>
+          )}
+        </div>
+        <Chips value={type} onChange={setType} options={[["Peserta (Pengunjung)", "participant"], ["Panitia (Anggota)", "committee"]]} />
+        <Notice error={act.error} ok={act.ok} />
+        <DataState loading={regs.loading} error={regs.error}>
+          <table className="v-dtable va-table">
+            <thead><tr><th>Nama</th><th>Kontak</th><th>{isP ? "Nama Tim" : "Bagian"}</th><th>Status</th><th>Divalidasi</th><th>Aksi</th></tr></thead>
             <tbody>
-              {(data || []).map((r) => (
+              {rows.map((r) => (
                 <tr key={r.id}>
-                  <td>{r.event?.title}</td>
-                  <td>{r.registration_type === "participant" ? "Peserta" : "Panitia"}</td>
-                  <td>{r.guest_name || r.user?.name}</td>
-                  <td>{r.registration_type === "participant" ? <>{r.team_name}<br /><small className="fg-muted">{r.guest_email} · {r.guest_phone}</small></> : r.position}</td>
-                  <td><StatusPill map={REG_STATUS} value={r.status} /></td>
-                  <td className="fg-actions-cell">
-                    {r.status === "pending" && (
+                  <td><strong>{r.guest_name || r.user?.name}</strong></td>
+                  <td>{isP ? `${phoneMask(r.guest_phone)} · ${r.guest_email}` : r.user?.email}</td>
+                  <td>{isP ? r.team_name : r.position}</td>
+                  <td><Pill s={r.status} /></td>
+                  <td>{r.validated_at ? `${r.admin?.name || "Admin VES"} · ${fmtDate(r.validated_at)}` : "-"}</td>
+                  <td className="va-actions">
+                    {r.status === "pending" ? (
                       <>
-                        <button type="button" className="fg-btn fg-btn-sm" disabled={act.busy} onClick={() => decide(r.id, "approve")}>Setujui</button>
-                        <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" disabled={act.busy} onClick={() => decide(r.id, "reject")}>Tolak</button>
+                        <button type="button" className="va-btn va-btn-green" disabled={act.busy} onClick={() => decide(r.id, "approve")}>Setujui</button>
+                        <button type="button" className="va-btn va-btn-red" disabled={act.busy} onClick={() => decide(r.id, "reject")}>Tolak</button>
                       </>
-                    )}
+                    ) : <Link to={`/agenda/${r.event_id}`} className="va-btn va-btn-dark">Detail</Link>}
                   </td>
                 </tr>
               ))}
-              {(data || []).length === 0 && <tr><td colSpan={6} className="fg-muted">Tidak ada pendaftaran pada filter ini.</td></tr>}
+              {rows.length === 0 && <tr><td colSpan={6} className="va-empty">Belum ada pendaftar.</td></tr>}
             </tbody>
           </table>
-        </div>
+          {regs.data && <p className="va-note">Menampilkan {rows.length} dari {regs.data.total ?? rows.length} pendaftar {isP ? "peserta" : "panitia"}.</p>}
+        </DataState>
       </DataState>
-    </>
+      <p className="v-callout v-callout-blue">Pendaftar yang disetujui tampil di daftar peserta atau daftar panitia pada halaman event publik.</p>
+    </Admin>
   );
 }
+
+/* ================= FORM HELPER ================= */
+/** Satu field form: text / textarea / select / number / datetime-local. */
+function Field({ f, form, setForm }) {
+  const v = form[f.name] ?? "";
+  const set = (e) => setForm({ ...form, [f.name]: e.target.value });
+  return (
+    <label className={`v-field ${f.wide ? "v-span-2" : ""}`}>
+      <span>{f.label}{f.required ? " *" : ""}</span>
+      {f.type === "textarea" ? <textarea rows={f.rows || 5} required={f.required} placeholder={f.placeholder} value={v} onChange={set} />
+        : f.type === "select" ? <select required={f.required} value={v} onChange={set}>{f.options.map(([l, o]) => <option key={o} value={o}>{l}</option>)}</select>
+        : <input type={f.type || "text"} required={f.required} min={f.min} step={f.type === "number" ? "any" : undefined} placeholder={f.placeholder} value={v} onChange={set} />}
+      {f.hint && <small className="fg-muted">{f.hint}</small>}
+    </label>
+  );
+}
+
+/** List ↔ form dalam satu halaman (Figma A05/A06/A09: list lalu halaman "Tambah / Ubah"). */
+function useEditor(url, fields, toForm) {
+  const [editing, setEditing] = useState(null); // null = list, {} = baru, row = ubah
+  const [form, setForm] = useState(() => Object.fromEntries(fields.map((f) => [f.name, f.default ?? ""])));
+  const [tick, setTick] = useState(0);
+  const act = useAction();
+  const open = (row) => {
+    act.setError(""); act.setOk("");
+    setForm(row ? toForm(row) : blank());
+    setEditing(row || {});
+  };
+  const blank = () => Object.fromEntries(fields.map((f) => [f.name, f.default ?? ""]));
+  const body = () => Object.fromEntries(fields.map((f) => {
+    const v = form[f.name];
+    return [f.name, v === "" || v == null ? null : f.type === "number" ? Number(v) : v];
+  }));
+  const save = async (e, extra) => {
+    e.preventDefault();
+    const saved = await act.run(() => (editing?.id ? adminPut(`${url}/${editing.id}`, body()) : adminPost(url, body())), "Data tersimpan.");
+    if (saved && extra) await act.run(() => extra(saved), "Data tersimpan.");
+    if (saved) { setEditing(null); setForm(blank()); setTick((t) => t + 1); }
+  };
+  const remove = async (row) => {
+    if (!window.confirm("Hapus data ini?")) return;
+    if (await act.run(() => adminDelete(`${url}/${row.id}`), "Data dihapus.")) setTick((t) => t + 1);
+  };
+  return { editing, setEditing, form, setForm, open, save, remove, act, tick, reload: () => setTick((t) => t + 1) };
+}
+
+function FormActions({ busy, onCancel, label = "Simpan" }) {
+  return (
+    <div className="va-form-actions">
+      <button type="submit" className="btn-primary" disabled={busy}>{busy ? "Menyimpan..." : label}</button>
+      <button type="button" className="v-btn v-btn-dark" onClick={onCancel}>Batal</button>
+    </div>
+  );
+}
+
+/* ================= A05 BERITA ================= */
+const NEWS_FIELDS = [
+  { name: "title", label: "Judul berita", required: true, wide: true },
+  { name: "content", label: "Isi berita", type: "textarea", required: true, wide: true, rows: 8, hint: "Pisahkan paragraf dengan baris kosong." },
+  { name: "image", label: "Gambar (nama file JPG/PNG, mis. news-1.jpg, atau URL)" },
+  { name: "published_at", label: "Waktu terbit", type: "datetime-local", hint: "Kosongkan untuk menyimpan sebagai draft." },
+];
+
+export function AdminNews() {
+  const [page, setPage] = useState(1);
+  const [q, setQ] = useState("");
+  const ed = useEditor("/admin/news", NEWS_FIELDS, (r) => ({ ...r, published_at: dt(r.published_at) }));
+  const { data, loading, error } = useFetch(() => adminGet("/admin/news", { page }), [page, ed.tick]);
+  const rows = listOf(data).filter((n) => n.title.toLowerCase().includes(q.toLowerCase()));
+
+  if (ed.editing) {
+    const isNew = !ed.editing.id;
+    return (
+      <Admin title="Tambah / Ubah Berita">
+        <Head title={isNew ? "Tambah Berita" : "Ubah Berita"} sub="Perbarui judul, konten, gambar, dan waktu terbit." />
+        <form className="va-card va-form v-order-grid" onSubmit={ed.save}>
+          {NEWS_FIELDS.slice(0, 2).map((f) => <Field key={f.name} f={f} form={ed.form} setForm={ed.setForm} />)}
+          <div>
+            <Field f={NEWS_FIELDS[2]} form={ed.form} setForm={ed.setForm} />
+            <div className="va-drop">
+              <NewsBanner item={{ ...ed.editing, title: ed.form.title || "Judul berita", content: ed.form.content, image: ed.form.image }} linked={false} />
+            </div>
+          </div>
+          <Field f={NEWS_FIELDS[3]} form={ed.form} setForm={ed.setForm} />
+          <div className="v-span-2"><Notice error={ed.act.error} /><FormActions busy={ed.act.busy} onCancel={() => ed.setEditing(null)} /></div>
+        </form>
+      </Admin>
+    );
+  }
+
+  return (
+    <Admin title="Kelola Berita">
+      <Head title="Kelola Berita" sub="Tambah, ubah, dan hapus berita organisasi." action={<button type="button" className="btn-primary va-add" onClick={() => ed.open(null)}>+ Tambah Berita</button>} />
+      <label className="v-field va-search"><span>Cari</span><input placeholder="Cari judul berita..." value={q} onChange={(e) => setQ(e.target.value)} /></label>
+      <Notice error={ed.act.error} ok={ed.act.ok} />
+      <DataState loading={loading} error={error}>
+        <table className="v-dtable va-table">
+          <thead><tr><th>Gambar</th><th>Judul</th><th>Penulis</th><th>Terbit</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {rows.map((n) => (
+              <tr key={n.id}>
+                <td><span className="va-thumb-news"><NewsBanner item={n} linked={false} /></span></td>
+                <td>{n.title}</td>
+                <td>{n.user?.name || "Admin VES"}</td>
+                <td>{n.published_at ? `${fmtDate(n.published_at)} ${fmtTime(n.published_at)}` : (
+                  <button type="button" className="va-btn va-btn-dark" onClick={async () => { if (await ed.act.run(() => adminPost(`/admin/news/${n.id}/publish`, {}), "Berita diterbitkan.")) ed.reload(); }}>Draft · Terbitkan</button>
+                )}</td>
+                <td className="va-actions"><Edit onClick={() => ed.open(n)} /><Del onClick={() => ed.remove(n)} /></td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={5} className="va-empty">Tidak ada berita.</td></tr>}
+          </tbody>
+        </table>
+        {data?.last_page > 1 && <Pagination page={page} totalPages={data.last_page} onChange={setPage} />}
+      </DataState>
+    </Admin>
+  );
+}
+
+/* ================= A06 AGENDA / EVENT ================= */
+const EVENT_FIELDS = [
+  { name: "title", label: "Judul event", required: true, wide: true },
+  { name: "description", label: "Deskripsi & aturan", type: "textarea", required: true, wide: true, rows: 8, hint: "Baris yang diawali \"-\" tampil sebagai daftar aturan." },
+  { name: "location", label: "Lokasi / platform" },
+  { name: "event_date", label: "Waktu pelaksanaan", type: "datetime-local" },
+  { name: "registration_deadline", label: "Batas pendaftaran", type: "datetime-local", hint: "Pendaftaran otomatis ditutup setelah batas ini (AB-05)." },
+  { name: "quota", label: "Kuota peserta", type: "number", min: 0, default: 0, hint: "Hanya berlaku untuk peserta. 0 = tanpa batas." },
+  { name: "status", label: "Status", type: "select", default: "open", options: [["Open", "open"], ["Closed", "closed"], ["Finished", "finished"]] },
+];
 
 export function AdminEvents() {
-  const [tab, setTab] = useState("registrations");
+  const ed = useEditor("/admin/events", EVENT_FIELDS, (r) => ({ ...r, event_date: dt(r.event_date), registration_deadline: dt(r.registration_deadline) }));
+  const { data, loading, error } = useFetch(() => adminGet("/admin/events").then(listOf), [ed.tick]);
+  const pub = useFetch(getEvents, [ed.tick]);
+  const countOf = (id) => (pub.data || []).find((e) => e.id === id)?.participants_count ?? 0;
+
+  if (ed.editing) {
+    return (
+      <Admin title="Tambah / Ubah Event">
+        <Head title={ed.editing.id ? "Ubah Event" : "Tambah Event"} sub="Lengkapi data event atau turnamen." />
+        <form className="va-card va-form va-grid-event" onSubmit={ed.save}>
+          {EVENT_FIELDS.map((f) => <Field key={f.name} f={f} form={ed.form} setForm={ed.setForm} />)}
+          <div className="va-span-all"><Notice error={ed.act.error} /><FormActions busy={ed.act.busy} onCancel={() => ed.setEditing(null)} /></div>
+        </form>
+      </Admin>
+    );
+  }
+
   return (
-    <Admin>
-      <Chips value={tab} onChange={setTab} options={[["Validasi Pendaftaran", "registrations"], ["Kelola Event", "events"]]} />
-      {tab === "registrations" ? (
-        <Registrations />
-      ) : (
-        <Crud
-          title="Event"
-          url="/admin/events"
-          fields={EVENT_FIELDS}
-          toForm={(r) => ({ ...r, event_date: dt(r.event_date), registration_deadline: dt(r.registration_deadline) })}
-          columns={[
-            { label: "Judul", render: (r) => r.title },
-            { label: "Tanggal", render: (r) => `${fmtDate(r.event_date)} · ${fmtTime(r.event_date)}` },
-            { label: "Kuota", render: (r) => r.quota },
-            { label: "Status", render: (r) => <span className="fg-pill fg-pill-neutral">{r.status}</span> },
-          ]}
-          rowActions={(r, { doAction }) => (
-            <>
-              {r.status === "open" && <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" onClick={() => doAction(() => adminPost(`/admin/events/${r.id}/close`, {}), "Pendaftaran ditutup.")}>Tutup</button>}
-              {r.status !== "finished" && <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" onClick={() => doAction(() => adminPost(`/admin/events/${r.id}/finish`, {}), "Event ditandai selesai.")}>Selesai</button>}
-            </>
-          )}
-        />
-      )}
+    <Admin title="Kelola Agenda / Event">
+      <Head title="Kelola Agenda / Event" sub="Atur event, batas pendaftaran, kuota, dan status." action={<button type="button" className="btn-primary va-add" onClick={() => ed.open(null)}>+ Tambah Event</button>} />
+      <Notice error={ed.act.error} ok={ed.act.ok} />
+      <DataState loading={loading} error={error}>
+        <table className="v-dtable va-table">
+          <thead><tr><th>Judul</th><th>Lokasi</th><th>Tanggal</th><th>Batas Daftar</th><th>Peserta / Kuota</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {(data || []).map((e) => (
+              <tr key={e.id}>
+                <td><strong>{e.title}</strong></td><td>{e.location || "-"}</td><td>{fmtDate(e.event_date)}</td><td>{fmtDate(e.registration_deadline)}</td>
+                <td>{countOf(e.id)}/{e.quota || "∞"}</td><td><Pill s={e.status} /></td>
+                <td className="va-actions"><Edit onClick={() => ed.open(e)} /><Del onClick={() => ed.remove(e)} /></td>
+              </tr>
+            ))}
+            {data?.length === 0 && <tr><td colSpan={7} className="va-empty">Belum ada event.</td></tr>}
+          </tbody>
+        </table>
+      </DataState>
     </Admin>
   );
 }
 
-/* ================= KEANGGOTAAN ================= */
-export function AdminMembership() {
-  const [status, setStatus] = useState("pending");
-  const [tick, setTick] = useState(0);
-  const { data, loading, error } = useFetch(() => adminGet("/admin/members", status ? { status } : {}).then(listOf), [status, tick]);
-  const act = useAction();
-  const decide = async (id, action) => {
-    if (await act.run(() => adminPost(`/admin/members/${id}/${action}`, {}), action === "approve" ? "Anggota disetujui." : "Anggota ditolak.")) setTick((t) => t + 1);
-  };
+/* ================= A07 DIVISI ================= */
+const DIV_FIELDS = [
+  { name: "name", label: "Nama divisi", required: true, placeholder: "Nama divisi" },
+  { name: "description", label: "Deskripsi & tugas", type: "textarea", required: true, rows: 4, placeholder: "Deskripsi divisi..." },
+];
+
+export function AdminDivisions() {
+  const ed = useEditor("/admin/divisions", DIV_FIELDS, (r) => ({ name: r.name, description: r.description }));
+  const { data, loading, error } = useFetch(() => adminGet("/admin/divisions").then(listOf), [ed.tick]);
+  const editing = ed.editing || {}; // tanpa baris terpilih = form "Tambah Divisi"
 
   return (
-    <Admin>
-      <h2 className="fg-section-title">Validasi Anggota</h2>
-      <Chips value={status} onChange={setStatus} options={[["Pending", "pending"], ["Approved", "approved"], ["Rejected", "rejected"], ["Semua", ""]]} />
-      <Notice error={act.error} ok={act.ok} />
-      <DataState loading={loading} error={error}>
-        <div className="fg-card fg-table-wrap">
-          <table className="fg-table">
-            <thead><tr><th>Nama</th><th>Email kampus</th><th>NIM</th><th>Daftar</th><th>Status</th><th>Aksi</th></tr></thead>
+    <Admin title="Kelola Divisi">
+      <Head title="Kelola Divisi" sub="Tambah, ubah, dan hapus divisi organisasi." />
+      <Notice ok={ed.act.ok} />
+      <div className="va-split va-split-div">
+        <DataState loading={loading} error={error}>
+          <table className="v-dtable va-table">
+            <thead><tr><th>Nama</th><th>Deskripsi</th><th>Anggota</th><th>Aksi</th></tr></thead>
             <tbody>
-              {(data || []).map((m) => (
-                <tr key={m.id}>
-                  <td>{m.name}</td><td>{m.email}</td><td>{m.member_profile?.nim}</td><td>{fmtDate(m.created_at)}</td>
-                  <td><StatusPill map={REG_STATUS} value={m.status} /></td>
-                  <td className="fg-actions-cell">
-                    {m.status === "pending" && (
-                      <>
-                        <button type="button" className="fg-btn fg-btn-sm" disabled={act.busy} onClick={() => decide(m.id, "approve")}>Setujui</button>
-                        <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" disabled={act.busy} onClick={() => decide(m.id, "reject")}>Tolak</button>
-                      </>
-                    )}
-                  </td>
+              {(data || []).map((d) => (
+                <tr key={d.id} className={editing.id === d.id ? "on" : ""}>
+                  <td><strong>{d.name}</strong></td><td className="va-desc">{d.description}</td><td>{d.members_count ?? 0}</td>
+                  <td className="va-actions va-stack"><Edit onClick={() => ed.open(d)} /><Del onClick={() => ed.remove(d)} /></td>
                 </tr>
               ))}
-              {(data || []).length === 0 && <tr><td colSpan={6} className="fg-muted">Tidak ada anggota pada filter ini.</td></tr>}
             </tbody>
           </table>
-        </div>
-      </DataState>
+        </DataState>
+        <form className="va-card va-side-form" onSubmit={ed.save}>
+          <h3>{editing.id ? "Ubah Divisi" : "Tambah Divisi"}</h3>
+          {DIV_FIELDS.map((f) => <Field key={f.name} f={f} form={ed.form} setForm={ed.setForm} />)}
+          <Notice error={ed.act.error} />
+          <button type="submit" className="btn-primary va-block" disabled={ed.act.busy}>Simpan Divisi</button>
+          {editing.id && <button type="button" className="v-btn v-btn-dark va-block" onClick={() => ed.open(null)}>Batal</button>}
+        </form>
+      </div>
     </Admin>
   );
 }
 
-/* ================= PRODUK ================= */
-const SIZED = ["jersey", "t-shirt"];
-
-function SizeManager({ product, onClose, onChanged }) {
-  const [tick, setTick] = useState(0);
-  const { data, loading, error } = useFetch(() => adminGet(`/admin/products/${product.id}`), [tick]);
-  const [rows, setRows] = useState({});
-  const [fresh, setFresh] = useState({ size: "", length_cm: "", width_cm: "", stock: 0 });
-  const act = useAction();
-  const done = () => { setTick((t) => t + 1); onChanged(); };
-
-  useEffect(() => { if (data) setRows(Object.fromEntries(data.sizes.map((s) => [s.id, s]))); }, [data]);
-
-  return (
-    <Modal title={`Ukuran & Stok · ${product.name}`} onClose={onClose}>
-      <Notice error={act.error} ok={act.ok} />
-      <DataState loading={loading} error={error}>
-        <div className="fg-table-wrap">
-          <table className="fg-table">
-            <thead><tr><th>Ukuran</th><th>Panjang</th><th>Lebar</th><th>Stok</th><th /></tr></thead>
-            <tbody>
-              {(data?.sizes || []).map((s) => {
-                const r = rows[s.id] || s;
-                const set = (k) => (e) => setRows({ ...rows, [s.id]: { ...r, [k]: e.target.value } });
-                return (
-                  <tr key={s.id}>
-                    <td>{s.size}</td>
-                    <td><input className="fg-mini-input" type="number" aria-label={`Panjang ${s.size}`} value={r.length_cm ?? ""} onChange={set("length_cm")} /></td>
-                    <td><input className="fg-mini-input" type="number" aria-label={`Lebar ${s.size}`} value={r.width_cm ?? ""} onChange={set("width_cm")} /></td>
-                    <td><input className="fg-mini-input" type="number" min="0" aria-label={`Stok ${s.size}`} value={r.stock ?? 0} onChange={set("stock")} /></td>
-                    <td className="fg-actions-cell">
-                      <button type="button" className="fg-btn fg-btn-sm" onClick={async () => { if (await act.run(() => adminPut(`/admin/products/${product.id}/sizes/${s.id}`, { length_cm: r.length_cm || null, width_cm: r.width_cm || null, stock: Number(r.stock) || 0 }), "Ukuran diperbarui.")) done(); }}>Simpan</button>
-                      <button type="button" className="fg-btn fg-btn-danger fg-btn-sm" onClick={async () => { if (window.confirm("Hapus ukuran ini?") && (await act.run(() => adminDelete(`/admin/products/${product.id}/sizes/${s.id}`), "Ukuran dihapus."))) done(); }}>Hapus</button>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-        <h3 className="fg-label">Tambah ukuran</h3>
-        <div className="fg-check-form">
-          <label className="fg-field"><span>Ukuran</span><input placeholder="4XL" value={fresh.size} onChange={(e) => setFresh({ ...fresh, size: e.target.value })} /></label>
-          <label className="fg-field"><span>Panjang</span><input type="number" value={fresh.length_cm} onChange={(e) => setFresh({ ...fresh, length_cm: e.target.value })} /></label>
-          <label className="fg-field"><span>Lebar</span><input type="number" value={fresh.width_cm} onChange={(e) => setFresh({ ...fresh, width_cm: e.target.value })} /></label>
-          <label className="fg-field"><span>Stok</span><input type="number" min="0" value={fresh.stock} onChange={(e) => setFresh({ ...fresh, stock: e.target.value })} /></label>
-          <button type="button" className="fg-btn fg-btn-inline" onClick={async () => { if (await act.run(() => adminPost(`/admin/products/${product.id}/sizes`, { size: fresh.size, length_cm: fresh.length_cm || null, width_cm: fresh.width_cm || null, stock: Number(fresh.stock) || 0 }), "Ukuran ditambahkan.")) { setFresh({ size: "", length_cm: "", width_cm: "", stock: 0 }); done(); } }}>Tambah</button>
-        </div>
-      </DataState>
-    </Modal>
-  );
-}
-
-export function AdminProducts() {
-  const [sizeFor, setSizeFor] = useState(null);
-  const [tick, setTick] = useState(0);
-  return (
-    <Admin>
-      <Crud
-        key={tick}
-        title="Produk"
-        url="/admin/products"
-        hint="Jersey & T-Shirt memakai stok per ukuran (atur lewat tombol Ukuran). Produk lain memakai kolom Stok. Kolom Gambar diisi nama file di folder src/pages/public/images (mis. Jersey.png)."
-        fields={[
-          { name: "name", label: "Nama produk", required: true, wide: true },
-          { name: "description", label: "Deskripsi", type: "textarea", wide: true },
-          { name: "category", label: "Kategori", type: "select", required: true, default: "lanyard", options: ["jersey", "t-shirt", "lanyard", "keychain", "pin", "sticker"].map((c) => [c, c]) },
-          { name: "type", label: "Jenis", type: "select", default: "fixed", options: [["Stok tetap", "fixed"], ["Batch (PO)", "batch"]] },
-          { name: "price", label: "Harga (Rp)", type: "number", required: true },
-          { name: "member_discount_percent", label: "Diskon anggota (%)", type: "number", default: 0 },
-          { name: "stock", label: "Stok (produk tanpa ukuran)", type: "number", default: 0 },
-          { name: "status", label: "Status", type: "select", default: "available", options: [["Available", "available"], ["Sold out", "sold_out"]] },
-          { name: "image", label: "Gambar (nama file)", placeholder: "Jersey.png", wide: true },
-        ]}
-        toForm={(r) => ({ ...r })}
-        columns={[
-          { label: "Produk", render: (r) => r.name },
-          { label: "Kategori", render: (r) => r.category },
-          { label: "Harga", render: (r) => rupiah(r.price) },
-          { label: "Stok", render: (r) => (SIZED.includes(r.category) ? (r.sizes || []).reduce((n, s) => n + s.stock, 0) : r.stock) },
-          { label: "Status", render: (r) => <span className="fg-pill fg-pill-neutral">{r.status}</span> },
-        ]}
-        rowActions={(r) => SIZED.includes(r.category) && <button type="button" className="fg-btn fg-btn-ghost fg-btn-sm" onClick={() => setSizeFor(r)}>Ukuran</button>}
-      />
-      {sizeFor && <SizeManager product={sizeFor} onClose={() => setSizeFor(null)} onChanged={() => setTick((t) => t + 1)} />}
-    </Admin>
-  );
-}
-
-/* ================= BERITA ================= */
-export function AdminNews() {
-  return (
-    <Admin>
-      <Crud
-        title="Berita"
-        url="/admin/news"
-        hint="Kosongkan tanggal terbit untuk menyimpan sebagai draft, atau klik Terbitkan."
-        fields={[
-          { name: "title", label: "Judul", required: true, wide: true },
-          { name: "content", label: "Isi berita (pisahkan paragraf dengan baris kosong)", type: "textarea", required: true, wide: true },
-          { name: "image", label: "Gambar (nama file, mis. news-1.jpg, atau URL)", wide: true },
-          { name: "published_at", label: "Tanggal terbit", type: "datetime-local" },
-        ]}
-        toForm={(r) => ({ ...r, published_at: dt(r.published_at) })}
-        columns={[
-          { label: "Judul", render: (r) => r.title },
-          { label: "Status", render: (r) => (r.published_at ? <span className="fg-pill fg-pill-success">Terbit {fmtDate(r.published_at)}</span> : <span className="fg-pill fg-pill-warning">Draft</span>) },
-        ]}
-        rowActions={(r, { doAction }) => !r.published_at && (
-          <button type="button" className="fg-btn fg-btn-sm" onClick={() => doAction(() => adminPost(`/admin/news/${r.id}/publish`, {}), "Berita diterbitkan.")}>Terbitkan</button>
-        )}
-      />
-    </Admin>
-  );
-}
-
-/* ================= DIVISI & PROFIL ORGANISASI ================= */
-function OrganizationForm() {
+/* ================= A08 PROFIL ORGANISASI ================= */
+export function AdminOrganization() {
   const { data, loading, error } = useFetch(() => adminGet("/admin/organization"));
   const [form, setForm] = useState(null);
+  const [savedAt, setSavedAt] = useState(null);
   const act = useAction();
   const cur = form || data || {};
   const set = (k) => (e) => setForm({ ...cur, [k]: e.target.value });
+  const submit = async (e) => {
+    e.preventDefault();
+    const r = await act.run(() => adminPut("/admin/organization", { vision: cur.vision, mission: cur.mission, history: cur.history, achievements: cur.achievements, contact: cur.contact }), "Profil organisasi diperbarui.");
+    if (r) setSavedAt(r.updated_at || new Date().toISOString());
+  };
 
   return (
-    <DataState loading={loading} error={error}>
-      <form className="fg-card fg-form" onSubmit={(e) => { e.preventDefault(); act.run(() => adminPut("/admin/organization", { vision: cur.vision, mission: cur.mission, history: cur.history, achievements: cur.achievements, contact: cur.contact }), "Profil organisasi diperbarui."); }}>
-        <label className="fg-field"><span>Visi</span><textarea rows={3} value={cur.vision || ""} onChange={set("vision")} /></label>
-        <label className="fg-field"><span>Misi (satu poin per baris)</span><textarea rows={5} value={cur.mission || ""} onChange={set("mission")} /></label>
-        <label className="fg-field"><span>Sejarah</span><textarea rows={5} value={cur.history || ""} onChange={set("history")} /></label>
-        <label className="fg-field"><span>Pencapaian (satu per baris, format: Judul|Deskripsi)</span><textarea rows={4} value={cur.achievements || ""} onChange={set("achievements")} /></label>
-        <label className="fg-field"><span>Kontak resmi</span><input value={cur.contact || ""} onChange={set("contact")} /></label>
-        <Notice error={act.error} ok={act.ok} />
-        <button type="submit" className="fg-btn fg-btn-inline" disabled={act.busy}>Simpan Profil Organisasi</button>
-      </form>
-    </DataState>
-  );
-}
-
-export function AdminOrganization() {
-  return (
-    <Admin>
-      <h2 className="fg-section-title">Profil Organisasi</h2>
-      <OrganizationForm />
-      <Crud
-        title="Divisi"
-        url="/admin/divisions"
-        fields={[
-          { name: "name", label: "Nama divisi", required: true, wide: true },
-          { name: "description", label: "Deskripsi", type: "textarea", wide: true },
-        ]}
-        toForm={(r) => ({ name: r.name, description: r.description })}
-        columns={[
-          { label: "Divisi", render: (r) => r.name },
-          { label: "Anggota", render: (r) => r.members_count },
-          { label: "Deskripsi", render: (r) => <span className="fg-muted">{r.description}</span> },
-        ]}
-      />
+    <Admin title="Kelola Profil Organisasi">
+      <Head title="Profil Organisasi" sub="Konten ini tampil di halaman Tentang (publik)." />
+      <DataState loading={loading} error={error}>
+        <form className="va-card va-form v-order-grid" onSubmit={submit}>
+          <label className="v-field"><span>Visi</span><textarea rows={4} value={cur.vision || ""} onChange={set("vision")} /></label>
+          <label className="v-field"><span>Misi</span><textarea rows={6} value={cur.mission || ""} onChange={set("mission")} /><small className="fg-muted">Satu poin per baris.</small></label>
+          <label className="v-field v-span-2"><span>Sejarah singkat</span><textarea rows={4} value={cur.history || ""} onChange={set("history")} /></label>
+          <label className="v-field v-span-2"><span>Pencapaian</span><textarea rows={4} value={cur.achievements || ""} onChange={set("achievements")} /><small className="fg-muted">Satu per baris, format: Judul|Deskripsi.</small></label>
+          <label className="v-field"><span>Kontak resmi</span><input value={cur.contact || ""} onChange={set("contact")} /><small className="fg-muted">Satu kolom kontak, tampil di halaman Tentang dan footer.</small></label>
+          <div className="v-span-2">
+            <Notice error={act.error} ok={act.ok} />
+            <button type="submit" className="btn-primary va-save" disabled={act.busy}>{act.busy ? "Menyimpan..." : "Simpan Profil"}</button>
+            {(savedAt || cur.updated_at) && <p className="va-note">Terakhir diubah · {fmtDate(savedAt || cur.updated_at)}</p>}
+          </div>
+        </form>
+      </DataState>
     </Admin>
   );
 }
 
+/* ================= A09 PRODUK & DISKON ================= */
+const SIZED = ["jersey", "t-shirt"];
+const CAT = { jersey: "Jersey", "t-shirt": "T-Shirt", lanyard: "Lanyard", keychain: "Keychain", pin: "Pin", sticker: "Sticker" };
+const PRODUCT_FIELDS = [
+  { name: "name", label: "Nama produk", required: true, wide: true },
+  { name: "description", label: "Deskripsi", type: "textarea", wide: true, rows: 4 },
+  { name: "category", label: "Kategori", type: "select", required: true, default: "jersey", options: Object.entries(CAT).map(([v, l]) => [l, v]), hint: "Jersey dan T-Shirt memakai ukuran; kategori lain tanpa ukuran (AB-12)." },
+  { name: "type", label: "Jenis produk", default: "fixed" },
+  { name: "price", label: "Harga (Rp)", type: "number", required: true, min: 0 },
+  { name: "member_discount_percent", label: "Diskon anggota (%)", type: "number", required: true, min: 0, default: 10 },
+  { name: "status", label: "Status", type: "select", default: "available", options: [["Tersedia", "available"], ["Sold Out", "sold_out"]] },
+  { name: "stock", label: "Stok", type: "number", min: 0, default: 0 },
+  { name: "image", label: "Gambar (nama file)" },
+];
+const F = Object.fromEntries(PRODUCT_FIELDS.map((f) => [f.name, f]));
+const stockSum = (p) => (SIZED.includes(p.category) ? (p.sizes || []).reduce((n, s) => n + Number(s.stock || 0), 0) : p.stock);
+
+export function AdminProducts() {
+  const ed = useEditor("/admin/products", PRODUCT_FIELDS, (r) => ({ ...r, price: Number(r.price), member_discount_percent: Number(r.member_discount_percent) }));
+  const { data, loading, error } = useFetch(() => adminGet("/admin/products").then(listOf), [ed.tick]);
+  const [sizes, setSizes] = useState([]);
+
+  const open = (row) => {
+    ed.open(row);
+    setSizes((row?.sizes || []).map((s) => ({ ...s, length_cm: s.length_cm == null ? "" : Number(s.length_cm), width_cm: s.width_cm == null ? "" : Number(s.width_cm) })));
+  };
+
+  if (ed.editing) {
+    const f = ed.form;
+    const sized = SIZED.includes(f.category);
+    const memberP = Math.round(Number(f.price || 0) * (1 - Number(f.member_discount_percent || 0) / 100));
+    const img = resolveImage(f.image);
+    const setSize = (i, k) => (e) => setSizes(sizes.map((s, j) => (j === i ? { ...s, [k]: e.target.value } : s)));
+    const syncSizes = async (saved) => {
+      if (!sized) return true;
+      const id = saved.id || ed.editing.id;
+      const before = ed.editing.sizes || [];
+      const val = (s) => ({ size: s.size, length_cm: s.length_cm || null, width_cm: s.width_cm || null, stock: Number(s.stock) || 0 });
+      for (const old of before) if (!sizes.some((s) => s.id === old.id)) await adminDelete(`/admin/products/${id}/sizes/${old.id}`);
+      for (const s of sizes) {
+        if (!s.size) continue;
+        if (s.id) await adminPut(`/admin/products/${id}/sizes/${s.id}`, val(s));
+        else await adminPost(`/admin/products/${id}/sizes`, val(s));
+      }
+      return true;
+    };
+
+    return (
+      <Admin title="Tambah / Ubah Produk">
+        <Head title={ed.editing.id ? "Ubah Produk" : "Tambah Produk"} sub="Atur harga, jenis, kategori, ukuran, stok, dan persentase diskon anggota." />
+        <form onSubmit={(e) => ed.save(e, syncSizes)}>
+          <div className="va-product">
+            <div className="va-card va-form va-grid-3">
+              <Field f={{ ...F.name, wide: false }} form={f} setForm={ed.setForm} />
+              <Field f={{ ...F.description, wide: false }} form={f} setForm={ed.setForm} />
+              <div className="va-row-2">
+                <Field f={F.category} form={f} setForm={ed.setForm} />
+                <div className="v-field">
+                  <span>Jenis produk</span>
+                  <div className="va-toggle">
+                    {[["Stok Tetap", "fixed"], ["Batch (Special Offer)", "batch"]].map(([l, v]) => (
+                      <button key={v} type="button" className={f.type === v ? "on" : ""} onClick={() => ed.setForm({ ...f, type: v })}>{l}</button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+              <div className="va-row-3">
+                <Field f={F.price} form={f} setForm={ed.setForm} />
+                <Field f={F.member_discount_percent} form={f} setForm={ed.setForm} />
+                <Field f={F.status} form={f} setForm={ed.setForm} />
+                {!sized && <Field f={F.stock} form={f} setForm={ed.setForm} />}
+              </div>
+            </div>
+
+            <aside className="va-card va-img-card">
+              <h3>Gambar Produk</h3>
+              <div className="va-img">{img ? <img src={img} alt={f.name || "Produk"} /> : <span>Belum ada gambar</span>}</div>
+              <label className="v-field"><span>Ganti Gambar (JPG/PNG ≤ 2 MB)</span><input placeholder="Jersey.png" value={f.image || ""} onChange={(e) => ed.setForm({ ...f, image: e.target.value })} /></label>
+              <small className="fg-muted">Pratinjau harga</small>
+              <p className="va-price-normal">Normal: {rupiah(f.price)}</p>
+              <p className="va-price-member">Anggota: {rupiah(memberP)} (-{Number(f.member_discount_percent || 0)}%)</p>
+            </aside>
+          </div>
+
+          {sized && (
+            <div className="va-card va-sizes">
+              <div className="va-sizes-head">
+                <div><h3>Ukuran &amp; Stok per Ukuran</h3><small className="fg-muted">Ukuran bersifat unik per produk (AB-13). Jersey: S–4XL.</small></div>
+                <button type="button" className="v-btn v-btn-outline v-btn-sm" onClick={() => setSizes([...sizes, { size: "", length_cm: "", width_cm: "", stock: 0 }])}>+ Tambah Ukuran</button>
+              </div>
+              <table className="v-dtable va-table va-size-table">
+                <thead><tr><th>Ukuran</th><th>Panjang (cm)</th><th>Lebar (cm)</th><th>Stok</th><th /></tr></thead>
+                <tbody>
+                  {sizes.map((s, i) => (
+                    <tr key={s.id || `new-${i}`}>
+                      <td><input aria-label="Ukuran" value={s.size} readOnly={!!s.id} onChange={setSize(i, "size")} /></td>
+                      <td><input aria-label={`Panjang ${s.size}`} type="number" value={s.length_cm ?? ""} onChange={setSize(i, "length_cm")} /></td>
+                      <td><input aria-label={`Lebar ${s.size}`} type="number" value={s.width_cm ?? ""} onChange={setSize(i, "width_cm")} /></td>
+                      <td><input aria-label={`Stok ${s.size}`} type="number" min="0" value={s.stock ?? 0} onChange={setSize(i, "stock")} /></td>
+                      <td><Del onClick={() => setSizes(sizes.filter((_, j) => j !== i))} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="va-sizes-total"><span>Total stok (otomatis dari semua ukuran)</span><strong>{stockSum({ category: f.category, sizes })} pcs</strong></div>
+            </div>
+          )}
+          <Notice error={ed.act.error} />
+          <FormActions busy={ed.act.busy} onCancel={() => ed.setEditing(null)} label="Simpan Produk" />
+        </form>
+      </Admin>
+    );
+  }
+
+  return (
+    <Admin title="Kelola Produk & Diskon Anggota">
+      <Head title="Produk & Diskon" sub="Kelola katalog, stok (per ukuran), jenis, kategori, dan diskon anggota per produk." action={<button type="button" className="btn-primary va-add" onClick={() => open(null)}>+ Tambah Produk</button>} />
+      <Notice error={ed.act.error} ok={ed.act.ok} />
+      <DataState loading={loading} error={error}>
+        <table className="v-dtable va-table">
+          <thead><tr><th>Gambar</th><th>Nama</th><th>Kategori</th><th>Harga</th><th>Stok</th><th>Jenis</th><th>Diskon Anggota</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {(data || []).map((p) => (
+              <tr key={p.id}>
+                <td>{resolveImage(p.image) ? <img className="va-thumb" src={resolveImage(p.image)} alt="" /> : <span className="va-thumb" />}</td>
+                <td><strong>{p.name}</strong></td>
+                <td>{CAT[p.category]}</td>
+                <td>{rupiah(p.price)}</td>
+                <td><strong>{stockSum(p)}</strong>{SIZED.includes(p.category) && <small className="va-sub">{(p.sizes || []).length} ukuran</small>}</td>
+                <td><span className={p.type === "batch" ? "va-type va-type-member" : "va-type va-type-blue"}>{p.type === "batch" ? "Batch" : "Stok Tetap"}</span></td>
+                <td>{Number(p.member_discount_percent)}%</td>
+                <td>{p.status === "available" ? <span className="v-pill v-pill-open">Tersedia</span> : <span className="v-pill v-pill-rejected">Sold Out</span>}</td>
+                <td className="va-actions"><Edit onClick={() => open(p)} /><Del onClick={() => ed.remove(p)} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </DataState>
+    </Admin>
+  );
+}

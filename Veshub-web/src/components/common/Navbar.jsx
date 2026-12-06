@@ -1,8 +1,8 @@
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router-dom";
 import { Menu, ShoppingCart, X } from "lucide-react";
 import { useState } from "react";
 import logo from "../../pages/public/images/logo-veshub.png";
-import { getSession } from "../../services/auth";
+import { getSession, logout } from "../../services/auth";
 import { useCart } from "../../context/CartContext";
 
 export default function Navbar() {
@@ -10,6 +10,12 @@ export default function Navbar() {
   const user = getSession()?.user;
   const cart = useCart();
   const close = () => setOpen(false);
+  const navigate = useNavigate();
+  const member = user?.role === "member";
+  const signOut = () => {
+    logout();
+    navigate("/");
+  };
 
   return (
     <header className="v-nav">
@@ -20,6 +26,17 @@ export default function Navbar() {
         </Link>
 
         <nav className={open ? "v-nav-links open" : "v-nav-links"} aria-label="Navigasi utama">
+          {member ? (
+            <>
+              {/* Figma M01–M09: navbar khusus anggota */}
+              <NavLink to="/anggota/dashboard" onClick={close}>Dashboard</NavLink>
+              <NavLink to="/merchandise" onClick={close}>Katalog</NavLink>
+              <NavLink to="/anggota/pesanan" onClick={close}>Pesanan Saya</NavLink>
+              <NavLink to="/anggota/event" onClick={close}>Event Panitia</NavLink>
+              <NavLink to="/anggota/kepanitiaan" onClick={close}>Kepanitiaan</NavLink>
+              <NavLink to="/anggota/profil" onClick={close}>Profil</NavLink>
+            </>
+          ) : (<>
           <NavLink to="/" end onClick={close}>Beranda</NavLink>
           <NavLink to="/tentang" onClick={close}>Tentang</NavLink>
           <NavLink to="/divisi" onClick={close}>Divisi</NavLink>
@@ -27,6 +44,7 @@ export default function Navbar() {
           <NavLink to="/agenda" onClick={close}>Agenda</NavLink>
           <NavLink to="/merchandise" onClick={close}>Merchandise</NavLink>
           <NavLink to="/cek-pesanan" onClick={close}>Cek Pesanan</NavLink>
+          </>)}
         </nav>
 
         <div className="v-nav-right">
@@ -34,7 +52,15 @@ export default function Navbar() {
             <ShoppingCart size={26} />
             {cart?.count > 0 && <span className="v-cart-badge">{cart.count}</span>}
           </Link>
-          {user ? (
+          {member ? (
+            <>
+              <Link to="/anggota/profil" className="v-nav-user">
+                <span className="v-nav-avatar">{(user.name || "A").charAt(0).toUpperCase()}</span>
+                <span><strong>{user.name}</strong><small className="v-pill v-pill-open">Approved</small></span>
+              </Link>
+              <button type="button" className="v-nav-logout" onClick={signOut}>Keluar</button>
+            </>
+          ) : user ? (
             <Link to={user.role === "admin" ? "/admin/dashboard" : "/anggota/dashboard"} className="v-btn v-btn-gold">Dashboard</Link>
           ) : (
             <>

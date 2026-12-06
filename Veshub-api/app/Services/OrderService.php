@@ -172,6 +172,7 @@ class OrderService
             'note' => $order->note,
             'created_at' => $order->created_at,
             'buyer_name' => $order->user?->name ?? $order->guest_name,
+            'is_member' => (bool) $order->user_id,
             'items' => $order->items->map(fn ($it) => [
                 'product_id' => $it->product_id,
                 'name' => $it->product?->name,
@@ -185,6 +186,7 @@ class OrderService
                 'rejection_reason' => $payment->rejection_reason,
                 'proof_url' => asset('storage/'.$payment->proof_image),
                 'validated_at' => $payment->validated_at,
+                'validated_by' => $payment->admin?->name,
             ] : null,
         ];
 

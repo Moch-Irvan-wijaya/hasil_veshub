@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import PublicPageHero from "../../components/common/PublicPageHero";
+import { getSession } from "../../services/auth";
 import Pagination from "../../components/common/Pagination";
 import DataState from "../../components/common/DataState";
 import ProductCard from "../../components/public/ProductCard";
@@ -36,15 +37,18 @@ export default function MerchandisePage() {
   const totalPages = Math.ceil(list.length / PAGE_SIZE);
   const set = (key) => (e) => setDraft((d) => ({ ...d, [key]: e.target.value }));
 
+  const member = getSession()?.user?.role === "member";
+
   return (
     <>
       <PublicPageHero
         title="Merchandise VES"
-        description="Harga normal untuk pengunjung. Anggota Approved mendapat harga diskon setelah login."
+        description={member ? "Harga diskon anggota dihitung otomatis dari persentase diskon tiap produk." : "Harga normal untuk pengunjung. Anggota Approved mendapat harga diskon setelah login."}
       />
       <main className="container fg-page">
+        {member && <p className="v-callout v-callout-green v-merch-note">Kamu login sebagai anggota Approved. Harga coret = harga normal, harga emas = harga diskon anggota.</p>}
         <form
-          className="fg-filters"
+          className="fg-filters v-merch-filters"
           onSubmit={(e) => {
             e.preventDefault();
             setFilters(draft);
@@ -95,12 +99,13 @@ export default function MerchandisePage() {
         <DataState loading={loading} error={error}>
           {list.length ? (
             <div className="fg-grid-3">
-              {list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => <ProductCard key={p.id} product={p} />)}
+              {list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((p) => <ProductCard key={p.id} product={p} member={member} />)}
             </div>
           ) : (
             <p className="data-state">Produk tidak ditemukan. Coba ubah kata kunci atau filter.</p>
           )}
-          <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+          {/* Figma P08: katalog tanpa pagination bila produk muat satu halaman */}
+          {totalPages > 1 && <Pagination page={page} totalPages={totalPages} onChange={setPage} />}
         </DataState>
       </main>
     </>

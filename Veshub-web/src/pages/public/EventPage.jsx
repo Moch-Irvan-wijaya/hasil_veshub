@@ -3,13 +3,11 @@ import { Link } from "react-router-dom";
 import PublicPageHero from "../../components/common/PublicPageHero";
 import Pagination from "../../components/common/Pagination";
 import DataState from "../../components/common/DataState";
-import Pill from "../../components/common/Pill";
 import useFetch from "../../hooks/useFetch";
 import { fmtDate, fmtTime, getEvents, parseDT } from "../../services/veshub";
 
 const PAGE_SIZE = 4;
 const FILTERS = [["Semua", "all"], ["Open", "open"], ["Closed", "closed"], ["Finished", "finished"]];
-const TONE = { open: "success", closed: "warning", finished: "neutral" };
 const LABEL = { open: "Open", closed: "Closed", finished: "Finished" };
 
 export default function EventPage() {
@@ -35,19 +33,19 @@ export default function EventPage() {
         </div>
 
         <DataState loading={loading} error={error}>
-          <div className="fg-list">
+          <div className="v-agenda">
             {list.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((e) => {
               const d = parseDT(e.event_date);
               return (
-                <article className="fg-row" key={e.id}>
-                  <div className="fg-date-tile"><strong>{d?.d}</strong><span>{d?.month}</span></div>
-                  <div className="fg-row-main">
+                <article className="v-row" key={e.id}>
+                  <div className="v-date"><strong>{d?.d}</strong><span>{d?.month}</span></div>
+                  <div className="v-row-main">
                     <h2>{e.title}</h2>
-                    <p className="fg-muted">{e.location} · {fmtDate(e.event_date)} · {fmtTime(e.event_date)} · Batas daftar: {fmtDate(e.registration_deadline)}</p>
+                    <p>{e.location} · {fmtDate(e.event_date)} · {fmtTime(e.event_date)} · Batas daftar: {fmtDate(e.registration_deadline)}</p>
                   </div>
-                  <Pill tone={TONE[e.status]}>{LABEL[e.status]}</Pill>
-                  <strong className="fg-small">Peserta {e.participants_count}/{e.quota}</strong>
-                  <Link to={`/agenda/${e.id}`} className="fg-btn fg-btn-ghost">Detail</Link>
+                  <span className={`v-pill v-pill-${e.status}`}>{LABEL[e.status]}</span>
+                  <strong className="v-quota">Peserta {e.participants_count}/{e.quota}</strong>
+                  <Link to={`/agenda/${e.id}`} className="v-detail-btn">Detail</Link>
                 </article>
               );
             })}

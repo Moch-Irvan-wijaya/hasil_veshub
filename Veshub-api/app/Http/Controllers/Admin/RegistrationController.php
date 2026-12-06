@@ -12,7 +12,7 @@ class RegistrationController extends Controller
     /** KF-23: filter ?type=participant|committee &status= &event_id= */
     public function index(Request $request)
     {
-        $q = EventRegistration::with('event:id,title', 'user:id,name,email')->latest();
+        $q = EventRegistration::with('event:id,title', 'user:id,name,email', 'admin:id,name')->latest();
         foreach (['registration_type' => 'type', 'status' => 'status', 'event_id' => 'event_id'] as $col => $param) {
             if ($request->filled($param)) {
                 $q->where($col, $request->input($param));

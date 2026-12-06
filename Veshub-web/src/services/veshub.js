@@ -19,9 +19,14 @@ export const rupiah = (n) => "Rp" + Number(n || 0).toLocaleString("id-ID");
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
-// Tanggal dari API dibaca apa adanya (tanpa konversi zona waktu) agar jamnya sama dengan yang diinput admin.
+// API mengirim waktu UTC ("...Z"); ubah ke WIB (zona waktu app Laravel) -> "YYYY-MM-DD HH:MM:SS".
+export const toWIB = (value) =>
+  /(Z|[+-]\d{2}:?\d{2})$/.test(value || "")
+    ? new Date(value).toLocaleString("sv-SE", { timeZone: "Asia/Jakarta" })
+    : value || "";
+
 export function parseDT(value) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(value || "");
+  const m = /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(toWIB(value));
   if (!m) return null;
   return { y: +m[1], mo: +m[2], d: +m[3], h: m[4], mi: m[5], month: MONTHS[+m[2] - 1] };
 }

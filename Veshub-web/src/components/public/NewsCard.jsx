@@ -1,19 +1,14 @@
 import { Link } from "react-router-dom";
-import logo from "../../pages/public/images/logo-veshub.png";
-import { fmtDate, resolveImage } from "../../services/veshub";
+import NewsBanner, { newsExcerpt } from "./NewsBanner";
+import { fmtDate } from "../../services/veshub";
 
 export default function NewsCard({ item }) {
-  const img = resolveImage(item.image);
-  const excerpt = String(item.content || "").split("\n")[0];
-
   return (
     <article className="v-news">
-      <Link to={`/berita/${item.id}`} className="v-news-banner" aria-label={`Buka berita ${item.title}`}>
-        <img src={img || logo} alt="" />
-      </Link>
+      <NewsBanner item={item} />
       <div className="v-news-body">
         <h3><Link to={`/berita/${item.id}`}>{item.title}</Link></h3>
-        <p>{excerpt}</p>
+        <p>{newsExcerpt(item)}</p>
         <span className="v-news-meta">{item.user?.name || "Admin VES"} · {fmtDate(item.published_at)}</span>
         <Link to={`/berita/${item.id}`} className="v-news-link">Baca selengkapnya →</Link>
       </div>

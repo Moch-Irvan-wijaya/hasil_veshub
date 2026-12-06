@@ -1,71 +1,66 @@
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { LayoutDashboard, ShoppingBag, CalendarDays, User, LogOut, ShieldCheck, Package, Newspaper, Building2 } from "lucide-react";
 import logo from "../pages/public/images/logo-veshub.png";
 import { getSession, logout } from "../services/auth";
+import { adminGet } from "../services/dashboard";
+import useFetch from "../hooks/useFetch";
+import PublicLayout from "./PublicLayout";
 
-export default function DashboardLayout({ children, role = "member" }) {
+/** Sidebar admin Figma A01: grup menu + badge antrean validasi. */
+const GROUPS = [
+  ["Ringkasan", [["Dashboard", "/admin/dashboard"]]],
+  ["Validasi", [
+    ["Validasi Anggota", "/admin/keanggotaan", "pending_members"],
+    ["Validasi Pembayaran", "/admin/pesanan", "pending_orders"],
+    ["Validasi Event", "/admin/validasi-event", "pending_registrations"],
+  ]],
+  ["Konten", [["Berita", "/admin/berita"], ["Agenda / Event", "/admin/event"], ["Divisi", "/admin/divisi"], ["Profil Organisasi", "/admin/organisasi"]]],
+  ["Merchandise", [["Produk & Diskon", "/admin/produk"]]],
+];
+
+export default function DashboardLayout({ children, role = "member", title = "Dashboard" }) {
   const navigate = useNavigate();
   const user = getSession()?.user || {};
+  const { data: stats } = useFetch(() => (role === "admin" ? adminGet("/admin/dashboard") : Promise.resolve(null)), [role]);
+  // Figma M01–M09: area anggota memakai navbar atas + footer, sama seperti halaman publik.
+  if (role === "member") return <PublicLayout>{children}</PublicLayout>;
 
   const handleLogout = () => {
     logout();
     navigate("/");
   };
 
-  const links = role === "admin"
-    ? [
-        ["Dashboard", "/admin/dashboard", LayoutDashboard],
-        ["Pesanan", "/admin/pesanan", ShoppingBag],
-        ["Event & Panitia", "/admin/event", CalendarDays],
-        ["Keanggotaan", "/admin/keanggotaan", ShieldCheck],
-        ["Produk", "/admin/produk", Package],
-        ["Berita", "/admin/berita", Newspaper],
-        ["Divisi & Profil", "/admin/organisasi", Building2],
-      ]
-    : [
-        ["Dashboard", "/anggota/dashboard", LayoutDashboard],
-        ["Katalog", "/merchandise", ShoppingBag],
-        ["Pesanan Saya", "/anggota/pesanan", ShoppingBag],
-        ["Event & Panitia", "/anggota/event", CalendarDays],
-        ["Profil", "/anggota/profil", User],
-      ];
-
   return (
-    <div className="dashboard-page">
-      <aside className="dashboard-sidebar">
-        <Link to="/" className="dashboard-brand">
-          <img src={logo} alt="VES Hub" />
-          <strong>VES Hub</strong>
+    <div className="va-shell">
+      <aside className="va-side">
+        <Link to="/admin/dashboard" className="va-brand">
+          <img src={logo} alt="" />
+          <span><strong>VES Hub</strong><small>Panel Admin</small></span>
         </Link>
-        <nav className="dashboard-nav">
-          {links.map(([label, path, Icon]) => (
-            <NavLink key={path} to={path} className={({ isActive }) => isActive ? "active" : ""}>
-              <Icon size={18} />
-              {label}
-            </NavLink>
+        <nav className="va-nav">
+          {GROUPS.map(([group, links]) => (
+            <div key={group}>
+              <p className="va-group">{group}</p>
+              {links.map(([label, path, badge]) => (
+                <NavLink key={path} to={path} className={({ isActive }) => (isActive ? "active" : "")}>
+                  {label}
+                  {badge && stats?.[badge] > 0 && <span className="va-badge">{stats[badge]}</span>}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
-        <button className="dashboard-logout" onClick={handleLogout}>
-          <LogOut size={18} />
-          Keluar
-        </button>
+        <button type="button" className="va-logout" onClick={handleLogout}>Keluar</button>
       </aside>
 
-      <main className="dashboard-main">
-        <header className="dashboard-header">
-          <div>
-            <span>UKM Veteran Esport</span>
-            <h1>{role === "admin" ? "Dashboard Admin" : "Dashboard Anggota"}</h1>
+      <main className="va-main">
+        <header className="va-top">
+          <h1>{title}</h1>
+          <div className="va-user">
+            <span className="va-avatar">{(user.name || "A").charAt(0).toUpperCase()}</span>
+            <span><strong>{user.name || "Admin VES"}</strong><small>Pengurus</small></span>
           </div>
-          <Link to={role === "admin" ? "/admin/dashboard" : "/anggota/profil"} className="dashboard-profile">
-            <span>{(user.name || "User").charAt(0).toUpperCase()}</span>
-            <div>
-              <strong>{user.name || "Pengguna"}</strong>
-              <small>{role === "admin" ? "Admin" : "Anggota"}</small>
-            </div>
-          </Link>
         </header>
-        <div className="dashboard-content fg-stack">{children}</div>
+        <div className="va-content">{children}</div>
       </main>
     </div>
   );

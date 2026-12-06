@@ -35,7 +35,7 @@ export function CartProvider({ children }) {
       items,
       isMember,
       unit,
-      count: items.reduce((n, it) => n + it.quantity, 0),
+      count: items.length, // Figma: badge = jumlah baris produk, bukan total kuantitas
       totals: () => ({
         subtotal: items.reduce((n, it) => n + it.price * it.quantity, 0),
         total: items.reduce((n, it) => n + unit(it) * it.quantity, 0),

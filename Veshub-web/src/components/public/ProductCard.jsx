@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { rupiah, resolveImage, sizeRange } from "../../services/veshub";
+import { memberPrice, rupiah, resolveImage, sizeRange } from "../../services/veshub";
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, member = false }) {
   const soldOut = product.total_stock === 0 || product.status === "sold_out";
   const badges = product.type === "batch" ? ["Batch", "Special Offer"] : ["Stok Tetap"];
   const img = resolveImage(product.image);
@@ -20,14 +20,22 @@ export default function ProductCard({ product }) {
 
       <div className="fg-product-info">
         <h3>{product.name}</h3>
-        <strong className="fg-price">{rupiah(product.price)}</strong>
+        {member && product.member_discount_percent > 0 ? (
+          <p className="v-member-price">
+            <strong className="fg-price">{rupiah(memberPrice(product))}</strong>
+            <s>{rupiah(product.price)}</s>
+            <span className="v-pill v-pill-open">-{product.member_discount_percent}%</span>
+          </p>
+        ) : (
+          <strong className="fg-price">{rupiah(product.price)}</strong>
+        )}
         <p className="fg-muted">
           {soldOut ? "Stok habis" : `Stok: ${product.total_stock}`} · {sizeRange(product)}
         </p>
         {soldOut ? (
           <span className="fg-btn fg-btn-disabled" aria-disabled="true">Tidak tersedia</span>
         ) : (
-          <Link to={`/merchandise/${product.id}`} className="fg-btn">Lihat Detail</Link>
+          <Link to={`/merchandise/${product.id}`} className="fg-btn">{member ? "Lihat Detail (harga diskon)" : "Lihat Detail"}</Link>
         )}
       </div>
     </article>

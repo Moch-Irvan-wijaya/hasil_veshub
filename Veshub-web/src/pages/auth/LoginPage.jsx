@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Navbar from "../../components/common/Navbar";
+import { AuthFooter } from "../../components/common/Footer";
 import FormField from "../../components/common/FormField";
 import logo from "../public/images/logo-veshub.png";
 import { getRequestErrorMessage, login } from "../../services/auth";
@@ -41,11 +42,10 @@ export default function LoginPage() {
     <div className="auth-page">
       <Navbar />
       <main className="auth-wrapper auth-login-wrapper">
-        <img src={logo} alt="Logo VES Hub" className="auth-logo-image" />
-        <h1>Masuk ke VES Hub</h1>
-        <p className="auth-subtitle">Untuk Anggota dan Admin</p>
-
         <div className="auth-card auth-login-card">
+          <img src={logo} alt="Logo VES Hub" className="auth-logo-image" />
+          <h1>Masuk ke VES Hub</h1>
+          <p className="auth-subtitle">Untuk Anggota dan Admin</p>
           {status === "pending" && (
             <div className="auth-alert auth-alert-warning">
               Akun Anda masih menunggu persetujuan admin. Anda belum dapat login.
@@ -63,20 +63,18 @@ export default function LoginPage() {
               id="login-email"
               label="Email"
               type="email"
-              placeholder="nama@mahasiswa.kampus.ac.id"
+              placeholder="nama@student.upnjatim.ac.id"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              icon={Mail}
               autoComplete="email"
             />
             <FormField
               id="login-password"
               label="Kata sandi"
               type={showPassword ? "text" : "password"}
-              placeholder="Masukkan kata sandi"
+              placeholder="••••••••"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              icon={LockKeyhole}
               autoComplete="current-password"
               trailing={
                 <button
@@ -97,8 +95,10 @@ export default function LoginPage() {
           <div className="auth-switch">
             <strong><Link to="/register">Belum punya akun? Daftar sebagai anggota</Link></strong>
           </div>
+          <p className="auth-help">Setelah login: Anggota diarahkan ke Dashboard Anggota, Admin ke Dashboard Admin. Akun admin dibuat lewat seeder (tanpa registrasi).</p>
         </div>
       </main>
+      <AuthFooter />
     </div>
   );
 }

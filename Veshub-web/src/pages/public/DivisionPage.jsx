@@ -13,7 +13,7 @@ export default function DivisionPage() {
         <DataState loading={loading} error={error}>
           <div className="fg-grid-3">
             {(data || []).map((d, i) => (
-              <article className="fg-card" key={d.id}>
+              <article className="fg-card v-div-card" key={d.id}>
                 <div className="fg-division-title">
                   <span className="fg-num">{i + 1}</span>
                   <h2>{d.name}</h2>

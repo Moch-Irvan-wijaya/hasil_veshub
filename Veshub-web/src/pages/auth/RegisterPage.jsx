@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { User, Mail, LockKeyhole, Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import Navbar from "../../components/common/Navbar";
+import { AuthFooter } from "../../components/common/Footer";
 import FormField from "../../components/common/FormField";
 import { getRequestErrorMessage, register } from "../../services/auth";
 
@@ -70,6 +71,7 @@ export default function RegisterPage() {
             <Link to="/" className="auth-submit auth-status-button">Kembali ke Beranda</Link>
           </div>
         </main>
+        <AuthFooter />
       </div>
     );
   }
@@ -80,6 +82,7 @@ export default function RegisterPage() {
       <main className="auth-wrapper auth-register-wrapper">
         <div className="auth-card auth-register-card">
           <h1>Daftar Akun Anggota</h1>
+          <p className="auth-register-subtitle">Khusus mahasiswa kampus. Akun menunggu persetujuan admin.</p>
 
           {requestError && <div className="auth-alert auth-alert-danger" role="alert">{requestError}</div>}
 
@@ -87,10 +90,9 @@ export default function RegisterPage() {
             <FormField
               id="register-name"
               label="Nama lengkap"
-              placeholder="Masukkan nama lengkap"
+              placeholder="Nama lengkap"
               value={name}
               onChange={(event) => setName(event.target.value)}
-              icon={User}
               autoComplete="name"
             />
             <FormField
@@ -103,17 +105,16 @@ export default function RegisterPage() {
                 setEmail(event.target.value);
                 setEmailError("");
               }}
-              icon={Mail}
               error={emailError}
               autoComplete="email"
             />
+            {!emailError && <p className="auth-hint">Gunakan email resmi mahasiswa dengan domain kampus.</p>}
             <FormField
               id="register-nim"
               label="NIM"
-              placeholder="Nomor Induk Mahasiswa"
+              placeholder="Nomor induk mahasiswa"
               value={nim}
               onChange={(event) => setNim(event.target.value)}
-              icon={User}
               autoComplete="off"
             />
             <FormField
@@ -126,7 +127,6 @@ export default function RegisterPage() {
                 setPassword(event.target.value);
                 setPasswordError("");
               }}
-              icon={LockKeyhole}
               error={passwordError}
               autoComplete="new-password"
               trailing={
@@ -150,7 +150,6 @@ export default function RegisterPage() {
                 setConfirmPassword(event.target.value);
                 setPasswordError("");
               }}
-              icon={LockKeyhole}
               error={passwordError && password !== confirmPassword ? passwordError : ""}
               autoComplete="new-password"
               trailing={
@@ -168,12 +167,14 @@ export default function RegisterPage() {
               {submitting ? "Memproses..." : "Daftar"}
             </button>
           </form>
+          <div className="v-callout v-callout-blue">Pengunjung dari luar kampus tidak dapat mendaftar sebagai anggota.</div>
 
           <div className="auth-switch">
             <strong><Link to="/login">Sudah punya akun? Masuk</Link></strong>
           </div>
         </div>
       </main>
+      <AuthFooter />
     </div>
   );
 }
