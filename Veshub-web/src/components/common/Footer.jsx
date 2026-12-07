@@ -47,7 +47,7 @@ export default function Footer() {
             <h3>Layanan</h3>
             <Link to="/merchandise">Merchandise</Link>
             <Link to="/cek-pesanan">Cek Pesanan</Link>
-            <Link to="/register">Daftar Anggota</Link>
+            {!getSession() && <Link to="/register">Daftar Anggota</Link>}
           </div>
           </>)}
 

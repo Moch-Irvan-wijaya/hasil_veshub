@@ -10,6 +10,11 @@ class MemberMiddleware
 {
     public function handle(Request $request, Closure $next): Response
     {
+        // Admin boleh membaca (pratinjau tampilan anggota), tapi tidak boleh mengubah/mendaftar/membeli.
+        if ($request->user()?->role === 'admin' && $request->isMethod('GET')) {
+            return $next($request);
+        }
+
         if (!$request->user() || $request->user()->role !== 'member') {
             return response()->json([
                 'success' => false,

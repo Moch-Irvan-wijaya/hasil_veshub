@@ -4,6 +4,7 @@ import DataState from "../../components/common/DataState";
 import ProductCard from "../../components/public/ProductCard";
 import useFetch from "../../hooks/useFetch";
 import { useCart } from "../../context/CartContext";
+import { getSession } from "../../services/auth";
 import { getProduct, getProducts, memberPrice, resolveImage, rupiah } from "../../services/veshub";
 
 export default function ProductDetailPage() {
@@ -126,7 +127,9 @@ export default function ProductDetailPage() {
             )}
 
             <div className="v-pd-actions">
-              {soldOut ? (
+              {getSession()?.user?.role === "admin" ? (
+                <button className="v-pd-add" disabled>Admin tidak dapat membeli</button>
+              ) : soldOut ? (
                 <button className="v-pd-add" disabled>Produk Tidak Tersedia</button>
               ) : (
                 <button type="button" className="v-pd-add" disabled={needsSize || maxStock < 1} onClick={addToCart}>

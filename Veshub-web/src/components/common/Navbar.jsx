@@ -1,4 +1,4 @@
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Menu, ShoppingCart, X } from "lucide-react";
 import { useState } from "react";
 import logo from "../../pages/public/images/logo-veshub.png";
@@ -11,7 +11,10 @@ export default function Navbar() {
   const cart = useCart();
   const close = () => setOpen(false);
   const navigate = useNavigate();
-  const member = user?.role === "member";
+  const { pathname } = useLocation();
+  const admin = user?.role === "admin";
+  // Admin yang membuka /anggota/* melihat navbar anggota (pratinjau).
+  const member = user?.role === "member" || (admin && (pathname.startsWith("/anggota") || sessionStorage.getItem("veshub_view") === "member"));
   const signOut = () => {
     logout();
     navigate("/");
@@ -48,11 +51,13 @@ export default function Navbar() {
         </nav>
 
         <div className="v-nav-right">
-          <Link to="/keranjang" className="v-cart" aria-label={`Keranjang, ${cart?.count || 0} item`}>
+          {!admin && <Link to="/keranjang" className="v-cart" aria-label={`Keranjang, ${cart?.count || 0} item`}>
             <ShoppingCart size={26} />
             {cart?.count > 0 && <span className="v-cart-badge">{cart.count}</span>}
-          </Link>
-          {member ? (
+          </Link>}
+          {admin ? (
+            <Link to="/admin/dashboard" className="v-btn v-btn-gold">Kembali ke Admin</Link>
+          ) : member ? (
             <>
               <Link to="/anggota/profil" className="v-nav-user">
                 <span className="v-nav-avatar">{(user.name || "A").charAt(0).toUpperCase()}</span>

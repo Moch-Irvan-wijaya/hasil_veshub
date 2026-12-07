@@ -16,6 +16,10 @@ class OrderController extends Controller
     /** KF-04 / KF-07: pesanan pengunjung dari isi keranjang (harga normal) */
     public function store(Request $request)
     {
+        if ($request->user('sanctum')?->role === 'admin') {
+            return response()->json(['success' => false, 'message' => 'Admin hanya dapat melihat tampilan, tidak dapat membeli merchandise.'], 403);
+        }
+
         $data = $request->validate([
             'guest_name' => 'required|string|max:100',
             'guest_phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{8,20}$/'],
@@ -51,6 +55,10 @@ class OrderController extends Controller
     /** KF-05: unggah / unggah ulang bukti bayar memakai kode pesanan */
     public function uploadPayment(Request $request, $code)
     {
+        if ($request->user('sanctum')?->role === 'admin') {
+            return response()->json(['success' => false, 'message' => 'Admin hanya dapat melihat tampilan, tidak dapat membeli merchandise.'], 403);
+        }
+
         $request->validate([
             'proof' => 'required|file|mimes:jpg,jpeg,png|max:2048',
         ], [

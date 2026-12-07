@@ -1,4 +1,4 @@
-import { Link, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
 import DataState from "../../components/common/DataState";
 import logo from "../../pages/public/images/logo-veshub.png";
 import useFetch from "../../hooks/useFetch";
@@ -34,7 +34,11 @@ function ApprovedTable({ head, rows }) {
 export default function EventDetailPage() {
   const { id } = useParams();
   const { data: e, loading, error, status } = useFetch(() => getEvent(id), [id]);
-  const isMember = getSession()?.user?.role === "member";
+  const { pathname } = useLocation();
+  const role = getSession()?.user?.role;
+  const isAdmin = role === "admin";
+  // Admin di /anggota/event/:id melihat tampilan anggota, tanpa tombol daftar.
+  const isMember = role === "member" || (isAdmin && pathname.startsWith("/anggota"));
   // Halaman ini juga dipakai anggota (/anggota/event/:id) untuk melihat panitia sebelum mendaftar.
   const regs = useFetch(() => (isMember ? myRegistrations() : Promise.resolve([])), [isMember]);
   const myReg = (regs.data || []).find((r) => r.registration_type === "committee" && String(r.event_id) === String(id));
@@ -114,7 +118,9 @@ export default function EventDetailPage() {
                 <div className="v-event-bar"><span style={{ width: `${fill}%` }} /></div>
                 <strong className="v-event-count">{e.participants_count} / {e.quota || "∞"} tim</strong>
                 <small>Status: {LABEL[e.status]} · Batas {fmtDate(e.registration_deadline)}</small>
-                {isMember ? null : canRegister ? (
+                {isMember ? null : isAdmin ? (
+                  <span className="v-event-cta v-event-cta-off">Admin tidak dapat mendaftar</span>
+                ) : canRegister ? (
                   <Link to={`/pendaftaran-peserta?event=${e.id}`} className="btn-primary v-event-cta">Daftar sebagai Peserta</Link>
                 ) : (
                   <span className="v-event-cta v-event-cta-off">Pendaftaran Ditutup</span>
@@ -126,6 +132,8 @@ export default function EventDetailPage() {
                       <small>Kamu sudah mendaftar sebagai panitia ({myReg.position}).</small>
                       <span className={`v-pill v-pill-${myReg.status}`}>{{ pending: "Pending", approved: "Approved", rejected: "Rejected" }[myReg.status]}</span>
                     </>
+                  ) : isAdmin ? (
+                    <span className="v-event-cta v-event-cta-off">Admin tidak dapat mendaftar panitia</span>
                   ) : canJoinCommittee ? (
                     <>
                       <small>Lihat panitia yang sudah disetujui, lalu daftar sebagai panitia.</small>
@@ -134,7 +142,7 @@ export default function EventDetailPage() {
                   ) : (
                     <span className="v-event-cta v-event-cta-off">Pendaftaran Panitia Ditutup</span>
                   )
-                ) : (
+                ) : isAdmin ? null : (
                   <>
                     <small>Anggota? Masuk terlebih dahulu untuk mendaftar sebagai panitia.</small>
                     <Link to="/login" className="btn-outline v-event-cta">Masuk untuk Daftar Panitia</Link>

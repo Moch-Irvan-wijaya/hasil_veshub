@@ -42,6 +42,10 @@ class EventController extends Controller
     /** KF-06: pengunjung mendaftar sebagai peserta tanpa akun */
     public function registerParticipant(Request $request, $id)
     {
+        if ($request->user('sanctum')?->role === 'admin') {
+            return response()->json(['success' => false, 'message' => 'Admin hanya dapat melihat tampilan, tidak dapat mendaftar lomba atau event.'], 403);
+        }
+
         $event = Event::findOrFail($id);
 
         $data = $request->validate([

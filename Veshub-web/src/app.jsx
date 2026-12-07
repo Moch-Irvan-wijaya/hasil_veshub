@@ -23,7 +23,7 @@ import { getSession } from "./services/auth";
 import { MemberDashboard, MemberOrders, MemberOrderDetail, MemberEvents, MemberCommitteeForm, MemberCommittee, MemberProfile } from "./pages/dashboard/MemberPages";
 import { AdminDashboard, AdminOrders, AdminEvents, AdminMembership, AdminProducts, AdminNews, AdminOrganization, AdminEventValidation, AdminDivisions, AdminTransactions, AdminAccounts } from "./pages/dashboard/AdminPages";
 
-function ForbiddenPage() {
+function ForbiddenPage({ message = "Akun ini tidak memiliki izin untuk mengakses halaman tersebut." }) {
   return (
     <div className="auth-page forbidden-page">
       <Navbar />
@@ -31,7 +31,7 @@ function ForbiddenPage() {
         <img src={logo} alt="Logo VES Hub" className="forbidden-logo" />
         <div className="forbidden-code">403</div>
         <h1>Akses ditolak</h1>
-        <p>Akun ini tidak memiliki izin untuk mengakses halaman tersebut.</p>
+        <p>{message}</p>
         <Link to="/" className="auth-submit forbidden-button">Kembali ke Beranda</Link>
       </main>
     </div>
@@ -41,7 +41,13 @@ function ForbiddenPage() {
 function RoleGuard({ children, role }) {
   const session = getSession();
   if (!session) return <Navigate to="/login" replace />;
-  if (session.user.role !== role) return <ForbiddenPage />;
+  // Admin boleh melihat tampilan anggota (mode pratinjau); aksi anggota dicegah lewat NoAdmin.
+  if (session.user.role !== role && !(role === "member" && session.user.role === "admin")) return <ForbiddenPage />;
+  return children;
+}
+
+function NoAdmin({ children, what }) {
+  if (getSession()?.user?.role === "admin") return <ForbiddenPage message={`Admin hanya dapat melihat tampilan, tidak dapat ${what}.`} />;
   return children;
 }
 
@@ -57,15 +63,15 @@ export default function App() {
       <Route path="/berita/:id" element={pub(<NewsDetailPage />)} />
       <Route path="/agenda" element={pub(<EventPage />)} />
       <Route path="/agenda/:id" element={pub(<EventDetailPage />)} />
-      <Route path="/pendaftaran-peserta" element={pub(<EventRegistrationPage />)} />
+      <Route path="/pendaftaran-peserta" element={<NoAdmin what="mendaftar lomba atau event">{pub(<EventRegistrationPage />)}</NoAdmin>} />
       <Route path="/merchandise" element={pub(<MerchandisePage />)} />
       <Route path="/merchandise/:id" element={pub(<ProductDetailPage />)} />
-      <Route path="/keranjang" element={pub(<CartPage />)} />
-      <Route path="/pesanan" element={pub(<OrderPage />)} />
+      <Route path="/keranjang" element={<NoAdmin what="membeli merchandise">{pub(<CartPage />)}</NoAdmin>} />
+      <Route path="/pesanan" element={<NoAdmin what="membeli merchandise">{pub(<OrderPage />)}</NoAdmin>} />
       <Route path="/cek-pesanan" element={pub(<OrderCheckPage />)} />
 
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/register" element={<NoAdmin what="mendaftar sebagai anggota"><RegisterPage /></NoAdmin>} />
       <Route path="/403" element={<ForbiddenPage />} />
 
       <Route path="/anggota/dashboard" element={<RoleGuard role="member"><MemberDashboard /></RoleGuard>} />
@@ -73,7 +79,7 @@ export default function App() {
       <Route path="/anggota/pesanan/:id" element={<RoleGuard role="member"><MemberOrderDetail /></RoleGuard>} />
       <Route path="/anggota/event" element={<RoleGuard role="member"><MemberEvents /></RoleGuard>} />
       <Route path="/anggota/event/:id" element={<RoleGuard role="member">{pub(<EventDetailPage />)}</RoleGuard>} />
-      <Route path="/anggota/event/:id/daftar" element={<RoleGuard role="member"><MemberCommitteeForm /></RoleGuard>} />
+      <Route path="/anggota/event/:id/daftar" element={<RoleGuard role="member"><NoAdmin what="mendaftar sebagai panitia"><MemberCommitteeForm /></NoAdmin></RoleGuard>} />
       <Route path="/anggota/kepanitiaan" element={<RoleGuard role="member"><MemberCommittee /></RoleGuard>} />
       <Route path="/anggota/profil" element={<RoleGuard role="member"><MemberProfile /></RoleGuard>} />
       <Route path="/admin/dashboard" element={<RoleGuard role="admin"><AdminDashboard /></RoleGuard>} />

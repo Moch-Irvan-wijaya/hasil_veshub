@@ -16,6 +16,8 @@ const GROUPS = [
   ["Konten", [["Berita", "/admin/berita"], ["Agenda / Event", "/admin/event"], ["Divisi", "/admin/divisi"], ["Profil Organisasi", "/admin/organisasi"]]],
   ["Merchandise", [["Produk & Diskon", "/admin/produk"], ["Riwayat Transaksi", "/admin/transaksi"]]],
   ["Akun", [["Kelola Akun", "/admin/akun"]]],
+  // Pratinjau: admin hanya melihat, aksi daftar/beli diblokir.
+  ["Lihat Tampilan", [["Tampilan Pengunjung", "/", null, "visitor"], ["Tampilan Anggota", "/anggota/dashboard", null, "member"]]],
 ];
 
 export default function DashboardLayout({ children, role = "member", title = "Dashboard" }) {
@@ -41,8 +43,9 @@ export default function DashboardLayout({ children, role = "member", title = "Da
           {GROUPS.map(([group, links]) => (
             <div key={group}>
               <p className="va-group">{group}</p>
-              {links.map(([label, path, badge]) => (
-                <NavLink key={path} to={path} className={({ isActive }) => (isActive ? "active" : "")}>
+              {links.map(([label, path, badge, view]) => (
+                <NavLink key={path} to={path} end className={({ isActive }) => (isActive ? "active" : "")}
+                  onClick={view ? () => sessionStorage.setItem("veshub_view", view) : undefined}>
                   {label}
                   {badge && stats?.[badge] > 0 && <span className="va-badge">{stats[badge]}</span>}
                 </NavLink>
