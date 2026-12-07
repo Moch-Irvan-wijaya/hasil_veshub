@@ -25,6 +25,8 @@ use App\Http\Controllers\Admin\OrganizationController;
 use App\Http\Controllers\Admin\ProductController;
 use App\Http\Controllers\Admin\ProductSizeController;
 use App\Http\Controllers\Admin\RegistrationController;
+use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\UploadController;
 
 /*
 |--------------------------------------------------------------------------
@@ -108,6 +110,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/orders', [AdminOrderController::class, 'index']);
         Route::get('/orders/{id}', [AdminOrderController::class, 'show']);
         Route::post('/orders/{id}/validate-payment', [AdminOrderController::class, 'validatePayment']);
+
+        Route::post('/uploads/image', [UploadController::class, 'image']);
+
+        Route::get('/accounts', [AccountController::class, 'index']);
+        Route::post('/accounts', [AccountController::class, 'store']);
+        Route::put('/accounts/{id}', [AccountController::class, 'update']);
+        Route::post('/accounts/{id}/reset-password', [AccountController::class, 'resetPassword']);
+        Route::delete('/accounts/{id}', [AccountController::class, 'destroy']);
     });
 
     // ---------------- ANGGOTA (Approved) ----------------

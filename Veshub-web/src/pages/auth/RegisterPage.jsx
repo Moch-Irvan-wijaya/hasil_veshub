@@ -10,6 +10,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [nim, setNim] = useState("");
+  const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -47,6 +48,7 @@ export default function RegisterPage() {
       name,
       email: normalizedEmail,
       nim,
+      phone,
       password,
     });
       setRegistrationComplete(true);
@@ -116,6 +118,15 @@ export default function RegisterPage() {
               value={nim}
               onChange={(event) => setNim(event.target.value)}
               autoComplete="off"
+            />
+            <FormField
+              id="register-phone"
+              label="Nomor HP"
+              type="tel"
+              placeholder="08xxxxxxxxxx"
+              value={phone}
+              onChange={(event) => setPhone(event.target.value)}
+              autoComplete="tel"
             />
             <FormField
               id="register-password"

@@ -21,7 +21,7 @@ import logo from "./pages/public/images/logo-veshub.png";
 import Navbar from "./components/common/Navbar";
 import { getSession } from "./services/auth";
 import { MemberDashboard, MemberOrders, MemberOrderDetail, MemberEvents, MemberCommitteeForm, MemberCommittee, MemberProfile } from "./pages/dashboard/MemberPages";
-import { AdminDashboard, AdminOrders, AdminEvents, AdminMembership, AdminProducts, AdminNews, AdminOrganization, AdminEventValidation, AdminDivisions } from "./pages/dashboard/AdminPages";
+import { AdminDashboard, AdminOrders, AdminEvents, AdminMembership, AdminProducts, AdminNews, AdminOrganization, AdminEventValidation, AdminDivisions, AdminTransactions, AdminAccounts } from "./pages/dashboard/AdminPages";
 
 function ForbiddenPage() {
   return (
@@ -72,6 +72,7 @@ export default function App() {
       <Route path="/anggota/pesanan" element={<RoleGuard role="member"><MemberOrders /></RoleGuard>} />
       <Route path="/anggota/pesanan/:id" element={<RoleGuard role="member"><MemberOrderDetail /></RoleGuard>} />
       <Route path="/anggota/event" element={<RoleGuard role="member"><MemberEvents /></RoleGuard>} />
+      <Route path="/anggota/event/:id" element={<RoleGuard role="member">{pub(<EventDetailPage />)}</RoleGuard>} />
       <Route path="/anggota/event/:id/daftar" element={<RoleGuard role="member"><MemberCommitteeForm /></RoleGuard>} />
       <Route path="/anggota/kepanitiaan" element={<RoleGuard role="member"><MemberCommittee /></RoleGuard>} />
       <Route path="/anggota/profil" element={<RoleGuard role="member"><MemberProfile /></RoleGuard>} />
@@ -83,6 +84,8 @@ export default function App() {
       <Route path="/admin/keanggotaan" element={<RoleGuard role="admin"><AdminMembership /></RoleGuard>} />
       <Route path="/admin/produk" element={<RoleGuard role="admin"><AdminProducts /></RoleGuard>} />
       <Route path="/admin/berita" element={<RoleGuard role="admin"><AdminNews /></RoleGuard>} />
+      <Route path="/admin/transaksi" element={<RoleGuard role="admin"><AdminTransactions /></RoleGuard>} />
+      <Route path="/admin/akun" element={<RoleGuard role="admin"><AdminAccounts /></RoleGuard>} />
       <Route path="/admin/organisasi" element={<RoleGuard role="admin"><AdminOrganization /></RoleGuard>} />
 
       <Route path="*" element={pub(<h1 className="container fg-page">404 - Halaman tidak ditemukan</h1>)} />

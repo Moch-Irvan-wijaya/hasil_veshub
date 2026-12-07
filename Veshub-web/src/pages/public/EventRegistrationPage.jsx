@@ -13,7 +13,7 @@ export default function EventRegistrationPage() {
   const eventId = params.get("event");
   const { data: e, loading, error } = useFetch(() => getEvent(eventId), [eventId]);
 
-  const [form, setForm] = useState({ guest_name: "", guest_phone: "", guest_email: "", team_name: "" });
+  const [form, setForm] = useState({ guest_name: "", guest_phone: "", guest_email: "", guest_npm: "", guest_prodi: "", guest_faculty: "", game_nick: "", game_id: "", team_name: "" });
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [done, setDone] = useState(false);
@@ -81,6 +81,26 @@ export default function EventRegistrationPage() {
                     <label className="v-field v-span-2">
                       <span>Email *</span>
                       <input required type="email" placeholder="nama@email.com" value={form.guest_email} onChange={set("guest_email")} />
+                    </label>
+                    <label className="v-field">
+                      <span>NPM *</span>
+                      <input required maxLength={20} placeholder="Nomor pokok mahasiswa" value={form.guest_npm} onChange={set("guest_npm")} />
+                    </label>
+                    <label className="v-field">
+                      <span>Program studi *</span>
+                      <input required maxLength={100} placeholder="Contoh: Informatika" value={form.guest_prodi} onChange={set("guest_prodi")} />
+                    </label>
+                    <label className="v-field v-span-2">
+                      <span>Fakultas *</span>
+                      <input required maxLength={100} placeholder="Contoh: Fakultas Ilmu Komputer" value={form.guest_faculty} onChange={set("guest_faculty")} />
+                    </label>
+                    <label className="v-field">
+                      <span>Nick game *</span>
+                      <input required maxLength={50} placeholder="Nickname di game" value={form.game_nick} onChange={set("game_nick")} />
+                    </label>
+                    <label className="v-field">
+                      <span>ID game *</span>
+                      <input required maxLength={50} placeholder="Contoh: 12345678 (1234)" value={form.game_id} onChange={set("game_id")} />
                     </label>
                     <label className="v-field v-span-2">
                       <span>Nama tim *</span>

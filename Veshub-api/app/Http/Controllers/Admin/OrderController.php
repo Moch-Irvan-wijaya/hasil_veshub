@@ -19,6 +19,11 @@ class OrderController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->filled('search')) {
+            $s = '%'.$request->search.'%';
+            $query->where(fn ($w) => $w->where('order_code', 'like', $s)->orWhere('guest_name', 'like', $s)
+                ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $s)));
+        }
 
         $page = $query->paginate(10);
         $page->getCollection()->transform(fn ($o) => $this->orders->present($o, true));

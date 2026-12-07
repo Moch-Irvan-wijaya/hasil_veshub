@@ -21,7 +21,9 @@ class RegisterController extends Controller
             ],
             'password' => ['required', Password::min(8)],
             'nim' => 'required|string|max:20|unique:member_profiles,nim',
+            'phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{8,20}$/'],
         ], [
+            'phone.regex' => 'Nomor HP hanya angka, 8–20 digit.',
             'email.regex' => 'Hanya email kampus (@student.upnjatim.ac.id) yang diperbolehkan.',
             'email.unique' => 'Email sudah terdaftar.',
             'nim.unique' => 'NIM sudah terdaftar.',
@@ -40,6 +42,7 @@ class RegisterController extends Controller
             MemberProfile::create([
                 'user_id' => $user->id,
                 'nim' => $data['nim'],
+                'phone' => $data['phone'],
             ]);
 
             return $user;

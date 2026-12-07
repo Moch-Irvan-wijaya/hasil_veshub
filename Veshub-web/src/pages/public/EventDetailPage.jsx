@@ -3,10 +3,10 @@ import DataState from "../../components/common/DataState";
 import logo from "../../pages/public/images/logo-veshub.png";
 import useFetch from "../../hooks/useFetch";
 import { getSession } from "../../services/auth";
+import { myRegistrations } from "../../services/dashboard";
 import { fmtDate, fmtTime, getEvent, isPast } from "../../services/veshub";
 
 const LABEL = { open: "Open", closed: "Closed", finished: "Finished" };
-const SHOWN = 5; // Figma P07: tabel peserta menampilkan 5 tim teratas
 
 /** Deskripsi: paragraf biasa; baris yang diawali "-" atau "•" menjadi daftar aturan. */
 function splitDescription(text = "") {
@@ -34,10 +34,14 @@ function ApprovedTable({ head, rows }) {
 export default function EventDetailPage() {
   const { id } = useParams();
   const { data: e, loading, error, status } = useFetch(() => getEvent(id), [id]);
-  const session = getSession();
+  const isMember = getSession()?.user?.role === "member";
+  // Halaman ini juga dipakai anggota (/anggota/event/:id) untuk melihat panitia sebelum mendaftar.
+  const regs = useFetch(() => (isMember ? myRegistrations() : Promise.resolve([])), [isMember]);
+  const myReg = (regs.data || []).find((r) => r.registration_type === "committee" && String(r.event_id) === String(id));
 
   const canRegister =
     e && e.status === "open" && !isPast(e.registration_deadline) && (e.quota === 0 || e.participants_count < e.quota);
+  const canJoinCommittee = e && e.status === "open" && !isPast(e.registration_deadline);
   const desc = splitDescription(e?.description);
   const fill = e?.quota ? Math.min(100, (e.participants_count / e.quota) * 100) : 0;
 
@@ -47,7 +51,9 @@ export default function EventDetailPage() {
         {e && (
           <>
             <div className="v-article-crumb">
-              <Link to="/">Beranda</Link> / <Link to="/agenda">Agenda</Link> / <span>{e.title}</span>
+              {isMember
+                ? <><Link to="/anggota/dashboard">Dashboard</Link> / <Link to="/anggota/event">Event Panitia</Link></>
+                : <><Link to="/">Beranda</Link> / <Link to="/agenda">Agenda</Link></>} / <span>{e.title}</span>
             </div>
             <h1 className="v-article-title v-event-title">
               {e.title} <span className={`v-pill v-pill-${e.status}`}>{LABEL[e.status]}</span>
@@ -76,23 +82,29 @@ export default function EventDetailPage() {
                   <p><span>Kuota peserta</span><strong>{e.quota ? `${e.quota} tim` : "Tanpa batas"}</strong></p>
                 </div>
 
-                <h3 className="v-event-h">Daftar Peserta (disetujui admin)</h3>
-                {e.participants.length === 0 ? (
-                  <p className="v-event-note">Belum ada peserta yang disetujui.</p>
-                ) : (
+                {isMember ? null : (
                   <>
-                    <ApprovedTable head={["Nama Tim", "Perwakilan"]} rows={e.participants.slice(0, SHOWN).map((p) => [p.team_name, p.name])} />
-                    {e.participants.length > SHOWN && (
-                      <p className="v-event-note">Menampilkan {SHOWN} dari {e.participants.length} tim yang disetujui.</p>
+                    <h3 className="v-event-h">Daftar Peserta (disetujui admin)</h3>
+                    {e.participants.length === 0 ? (
+                      <p className="v-event-note">Belum ada peserta yang disetujui.</p>
+                    ) : (
+                      <>
+                        <ApprovedTable head={["No", "Nama Tim", "Perwakilan"]} rows={e.participants.map((p, i) => [i + 1, p.team_name, p.name])} />
+                        <p className="v-event-note">Total {e.participants.length} tim disetujui.</p>
+                      </>
                     )}
                   </>
                 )}
 
-                <h3 className="v-event-h">Daftar Panitia (disetujui admin)</h3>
-                {e.committee.length === 0 ? (
-                  <p className="v-event-note">Belum ada panitia yang disetujui.</p>
-                ) : (
-                  <ApprovedTable head={["Nama Panitia", "Bagian"]} rows={e.committee.map((c) => [c.name, c.position])} />
+                {isMember && (
+                  <>
+                    <h3 className="v-event-h">Daftar Panitia (disetujui admin)</h3>
+                    {e.committee.length === 0 ? (
+                      <p className="v-event-note">Belum ada panitia yang disetujui.</p>
+                    ) : (
+                      <ApprovedTable head={["Nama Panitia", "Bagian"]} rows={e.committee.map((c) => [c.name, c.position])} />
+                    )}
+                  </>
                 )}
               </div>
 
@@ -102,17 +114,26 @@ export default function EventDetailPage() {
                 <div className="v-event-bar"><span style={{ width: `${fill}%` }} /></div>
                 <strong className="v-event-count">{e.participants_count} / {e.quota || "∞"} tim</strong>
                 <small>Status: {LABEL[e.status]} · Batas {fmtDate(e.registration_deadline)}</small>
-                {canRegister ? (
+                {isMember ? null : canRegister ? (
                   <Link to={`/pendaftaran-peserta?event=${e.id}`} className="btn-primary v-event-cta">Daftar sebagai Peserta</Link>
                 ) : (
                   <span className="v-event-cta v-event-cta-off">Pendaftaran Ditutup</span>
                 )}
                 <hr />
-                {session?.user?.role === "member" ? (
-                  <>
-                    <small>Kamu masuk sebagai anggota. Daftar panitia dari dashboard.</small>
-                    <Link to="/anggota/event" className="btn-outline v-event-cta">Daftar Panitia</Link>
-                  </>
+                {isMember ? (
+                  myReg ? (
+                    <>
+                      <small>Kamu sudah mendaftar sebagai panitia ({myReg.position}).</small>
+                      <span className={`v-pill v-pill-${myReg.status}`}>{{ pending: "Pending", approved: "Approved", rejected: "Rejected" }[myReg.status]}</span>
+                    </>
+                  ) : canJoinCommittee ? (
+                    <>
+                      <small>Lihat panitia yang sudah disetujui, lalu daftar sebagai panitia.</small>
+                      <Link to={`/anggota/event/${e.id}/daftar`} className="btn-outline v-event-cta">Daftar sebagai Panitia</Link>
+                    </>
+                  ) : (
+                    <span className="v-event-cta v-event-cta-off">Pendaftaran Panitia Ditutup</span>
+                  )
                 ) : (
                   <>
                     <small>Anggota? Masuk terlebih dahulu untuk mendaftar sebagai panitia.</small>

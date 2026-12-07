@@ -6,7 +6,8 @@ import Pagination from "../../components/common/Pagination";
 import NewsBanner from "../../components/public/NewsBanner";
 import useFetch from "../../hooks/useFetch";
 import { fmtDate, fmtTime, getEvents, getProducts, resolveImage, rupiah, toWIB } from "../../services/veshub";
-import { adminDelete, adminGet, adminPost, adminPut, listOf } from "../../services/dashboard";
+import { adminDelete, adminGet, adminPost, adminPut, adminUpload, listOf } from "../../services/dashboard";
+import { getRequestErrorMessage, getSession } from "../../services/auth";
 import { Notice, useAction } from "./shared";
 
 const Admin = ({ title, children }) => <DashboardLayout role="admin" title={title}>{children}</DashboardLayout>;
@@ -304,6 +305,81 @@ export function AdminOrders() {
   );
 }
 
+/* ================= RIWAYAT TRANSAKSI (revisi) ================= */
+const TX_FILTERS = [["Semua", ""], ["Pending", "pending"], ["Waiting Validation", "waiting_validation"], ["Paid", "paid"], ["Rejected", "rejected"]];
+const BuyerType = ({ o }) => <span className={o.is_member ? "va-type va-type-member" : "va-type"}>{o.is_member ? "Anggota" : "Pengunjung"}</span>;
+
+export function AdminTransactions() {
+  const [status, setStatus] = useState("");
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [detail, setDetail] = useState(null);
+  const { data, loading, error } = useFetch(
+    () => adminGet("/admin/orders", { page, ...(status && { status }), ...(search && { search }) }),
+    [status, search, page]
+  );
+  const rows = listOf(data);
+
+  return (
+    <Admin title="Riwayat Transaksi">
+      <Head title="Riwayat Transaksi" sub="Semua pesanan merchandise beserta status pembayaran dan validasinya." />
+      <form className="va-tx-filter" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
+        <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={TX_FILTERS} />
+        <label className="v-field va-search">
+          <span>Cari</span>
+          <input type="search" placeholder="Kode pesanan atau nama pembeli, lalu Enter" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      </form>
+      <DataState loading={loading} error={error}>
+        <table className="v-dtable va-table">
+          <thead><tr><th>Kode</th><th>Tanggal</th><th>Pembeli</th><th>Tipe</th><th>Total</th><th>Status</th><th>Divalidasi</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {rows.map((o) => (
+              <tr key={o.id}>
+                <td><strong>{o.order_code}</strong></td>
+                <td>{when(o.created_at)}</td>
+                <td>{o.buyer_name}</td>
+                <td><BuyerType o={o} /></td>
+                <td>{rupiah(o.total_price)}</td>
+                <td><Pill s={o.status} /></td>
+                <td>{o.payment?.validated_at ? `${o.payment.validated_by || "Admin VES"} · ${fmtDate(o.payment.validated_at)}` : "-"}</td>
+                <td><button type="button" className="va-btn va-btn-dark" onClick={() => setDetail(o)}>Detail</button></td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={8} className="va-empty">Tidak ada transaksi pada filter ini.</td></tr>}
+          </tbody>
+        </table>
+        {data && <p className="va-note">Menampilkan {rows.length} dari {data.total ?? rows.length} transaksi.</p>}
+        {data?.last_page > 1 && <Pagination page={page} totalPages={data.last_page} onChange={setPage} />}
+      </DataState>
+
+      {detail && (
+        <Dialog tone={detail.status === "rejected" ? "bad" : "ok"} title={`Pesanan ${detail.order_code}`} sub={`Dibuat ${when(detail.created_at)}`} onClose={() => setDetail(null)}>
+          <Rows rows={[
+            ["Pembeli", detail.buyer_name],
+            ["Tipe", <BuyerType key="t" o={detail} />],
+            ["Email", detail.buyer_email || "-"],
+            ["Nomor HP", detail.buyer_phone || "-"],
+            ...detail.items.map((it) => [`${it.name}${it.size ? ` · ${it.size}` : ""}`, `${it.quantity} × ${rupiah(it.price)}`]),
+            ...(detail.discount_amount > 0 ? [["Potongan diskon anggota", <span key="d" className="va-green">-{rupiah(detail.discount_amount)}</span>]] : []),
+            ["Total", <span key="tt" className="va-total">{rupiah(detail.total_price)}</span>],
+            ["Status", <Pill key="s" s={detail.status} />],
+            ...(detail.payment?.rejection_reason ? [["Alasan ditolak", detail.payment.rejection_reason]] : []),
+            ["Divalidasi", detail.payment?.validated_at ? `${detail.payment.validated_by || "Admin VES"} · ${when(detail.payment.validated_at)}` : "-"],
+          ]} />
+          {detail.payment?.proof_url && (
+            <a href={detail.payment.proof_url} target="_blank" rel="noreferrer" className="va-proof va-proof-sm">
+              <img src={detail.payment.proof_url} alt={`Bukti bayar ${detail.order_code}`} />
+            </a>
+          )}
+          <div className="va-dialog-actions"><button type="button" className="va-btn va-btn-dark" onClick={() => setDetail(null)}>Tutup</button></div>
+        </Dialog>
+      )}
+    </Admin>
+  );
+}
+
 /* ================= A04 VALIDASI EVENT ================= */
 export function AdminEventValidation() {
   const events = useFetch(() => adminGet("/admin/events").then(listOf));
@@ -311,17 +387,22 @@ export function AdminEventValidation() {
   const [eventId, setEventId] = useState("");
   const [type, setType] = useState("participant");
   const [tick, setTick] = useState(0);
+  const [page, setPage] = useState(1);
+  const [detail, setDetail] = useState(null);
   const ev = (events.data || []).find((e) => String(e.id) === String(eventId)) || events.data?.[0];
   const regs = useFetch(
-    () => (ev ? adminGet("/admin/registrations", { event_id: ev.id, type }) : Promise.resolve(null)),
-    [ev?.id, type, tick]
+    () => (ev ? adminGet("/admin/registrations", { event_id: ev.id, type, page }) : Promise.resolve(null)),
+    [ev?.id, type, page, tick]
   );
   const rows = listOf(regs.data);
   const act = useAction();
   const filled = (pub.data || []).find((e) => e.id === ev?.id)?.participants_count ?? 0;
 
   const decide = async (id, action) => {
-    if (await act.run(() => adminPost(`/admin/registrations/${id}/${action}`, {}), action === "approve" ? "Pendaftaran disetujui." : "Pendaftaran ditolak.")) setTick((t) => t + 1);
+    if (await act.run(() => adminPost(`/admin/registrations/${id}/${action}`, {}), action === "approve" ? "Pendaftaran disetujui." : "Pendaftaran ditolak.")) {
+      setDetail(null);
+      setTick((t) => t + 1);
+    }
   };
   const isP = type === "participant";
 
@@ -332,7 +413,7 @@ export function AdminEventValidation() {
         <div className="va-event-top">
           <label className="v-field">
             <span>Event</span>
-            <select value={ev?.id ?? ""} onChange={(e) => setEventId(e.target.value)}>
+            <select value={ev?.id ?? ""} onChange={(e) => { setEventId(e.target.value); setPage(1); }}>
               {(events.data || []).map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
             </select>
           </label>
@@ -343,7 +424,7 @@ export function AdminEventValidation() {
             </div>
           )}
         </div>
-        <Chips value={type} onChange={setType} options={[["Peserta (Pengunjung)", "participant"], ["Panitia (Anggota)", "committee"]]} />
+        <Chips value={type} onChange={(v) => { setType(v); setPage(1); }} options={[["Peserta (Pengunjung)", "participant"], ["Panitia (Anggota)", "committee"]]} />
         <Notice error={act.error} ok={act.ok} />
         <DataState loading={regs.loading} error={regs.error}>
           <table className="v-dtable va-table">
@@ -357,12 +438,13 @@ export function AdminEventValidation() {
                   <td><Pill s={r.status} /></td>
                   <td>{r.validated_at ? `${r.admin?.name || "Admin VES"} · ${fmtDate(r.validated_at)}` : "-"}</td>
                   <td className="va-actions">
-                    {r.status === "pending" ? (
+                    {r.status === "pending" && (
                       <>
                         <button type="button" className="va-btn va-btn-green" disabled={act.busy} onClick={() => decide(r.id, "approve")}>Setujui</button>
                         <button type="button" className="va-btn va-btn-red" disabled={act.busy} onClick={() => decide(r.id, "reject")}>Tolak</button>
                       </>
-                    ) : <Link to={`/agenda/${r.event_id}`} className="va-btn va-btn-dark">Detail</Link>}
+                    )}
+                    <button type="button" className="va-btn va-btn-dark" onClick={() => setDetail(r)}>Detail</button>
                   </td>
                 </tr>
               ))}
@@ -370,14 +452,85 @@ export function AdminEventValidation() {
             </tbody>
           </table>
           {regs.data && <p className="va-note">Menampilkan {rows.length} dari {regs.data.total ?? rows.length} pendaftar {isP ? "peserta" : "panitia"}.</p>}
+          {regs.data?.last_page > 1 && <Pagination page={page} totalPages={regs.data.last_page} onChange={setPage} />}
         </DataState>
       </DataState>
-      <p className="v-callout v-callout-blue">Pendaftar yang disetujui tampil di daftar peserta atau daftar panitia pada halaman event publik.</p>
+      <p className="v-callout v-callout-blue">Peserta yang disetujui tampil di halaman event publik. Panitia yang disetujui tampil di halaman detail event untuk anggota.</p>
+
+      {detail && (
+        <Dialog
+          tone={detail.status === "rejected" ? "bad" : "ok"}
+          title={detail.registration_type === "participant" ? "Detail Pendaftaran Peserta" : "Detail Pendaftaran Panitia"}
+          sub={`${ev?.title} · diajukan ${when(detail.created_at)}`}
+          onClose={() => setDetail(null)}
+        >
+          <Rows rows={detail.registration_type === "participant" ? [
+            ["Nama perwakilan", detail.guest_name],
+            ["Nama tim", detail.team_name],
+            ["Nomor HP", detail.guest_phone],
+            ["Email", detail.guest_email],
+            ["NPM", detail.guest_npm || "-"],
+            ["Program studi", detail.guest_prodi || "-"],
+            ["Fakultas", detail.guest_faculty || "-"],
+            ["Nick game", detail.game_nick || "-"],
+            ["ID game", detail.game_id || "-"],
+            ["Status", <Pill key="s" s={detail.status} />],
+            ["Divalidasi", detail.validated_at ? `${detail.admin?.name || "Admin VES"} · ${when(detail.validated_at)}` : "-"],
+          ] : [
+            ["Nama anggota", detail.user?.name],
+            ["Email", detail.user?.email],
+            ["NIM", detail.user?.member_profile?.nim || "-"],
+            ["Nomor HP", detail.user?.member_profile?.phone || "-"],
+            ["Bagian", detail.position],
+            ["Status", <Pill key="s" s={detail.status} />],
+            ["Divalidasi", detail.validated_at ? `${detail.admin?.name || "Admin VES"} · ${when(detail.validated_at)}` : "-"],
+          ]} />
+          <Notice error={act.error} />
+          <div className="va-dialog-actions">
+            {detail.status === "pending" ? (
+              <>
+                <button type="button" className="va-btn va-btn-green" disabled={act.busy} onClick={() => decide(detail.id, "approve")}>Setujui</button>
+                <button type="button" className="va-btn va-btn-red" disabled={act.busy} onClick={() => decide(detail.id, "reject")}>Tolak</button>
+              </>
+            ) : <button type="button" className="va-btn va-btn-dark" onClick={() => setDetail(null)}>Tutup</button>}
+          </div>
+        </Dialog>
+      )}
     </Admin>
   );
 }
 
 /* ================= FORM HELPER ================= */
+/** Pilih file gambar (JPG/PNG ≤ 2 MB), langsung diunggah; onChange menerima URL-nya. */
+function ImageUpload({ value, onChange, children }) {
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!["image/jpeg", "image/png"].includes(file.type)) return setErr("Gambar harus JPG atau PNG.");
+    if (file.size > 2 * 1024 * 1024) return setErr("Ukuran gambar maksimal 2 MB.");
+    setErr("");
+    setBusy(true);
+    try {
+      onChange(await adminUpload(file));
+    } catch (x) {
+      setErr(getRequestErrorMessage(x));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <label className="va-upload">
+      {children}
+      <input type="file" className="va-file" accept="image/png,image/jpeg" onChange={pick} disabled={busy} />
+      <span className="va-upload-btn">{busy ? "Mengunggah..." : `${value ? "Ganti" : "Pilih"} Gambar (JPG/PNG ≤ 2 MB)`}</span>
+      {err && <small className="va-red" role="alert">{err}</small>}
+    </label>
+  );
+}
+
 /** Satu field form: text / textarea / select / number / datetime-local. */
 function Field({ f, form, setForm }) {
   const v = form[f.name] ?? "";
@@ -435,7 +588,7 @@ function FormActions({ busy, onCancel, label = "Simpan" }) {
 const NEWS_FIELDS = [
   { name: "title", label: "Judul berita", required: true, wide: true },
   { name: "content", label: "Isi berita", type: "textarea", required: true, wide: true, rows: 8, hint: "Pisahkan paragraf dengan baris kosong." },
-  { name: "image", label: "Gambar (nama file JPG/PNG, mis. news-1.jpg, atau URL)" },
+  { name: "image", label: "Gambar (JPG/PNG, maks. 2 MB)" },
   { name: "published_at", label: "Waktu terbit", type: "datetime-local", hint: "Kosongkan untuk menyimpan sebagai draft." },
 ];
 
@@ -453,11 +606,13 @@ export function AdminNews() {
         <Head title={isNew ? "Tambah Berita" : "Ubah Berita"} sub="Perbarui judul, konten, gambar, dan waktu terbit." />
         <form className="va-card va-form v-order-grid" onSubmit={ed.save}>
           {NEWS_FIELDS.slice(0, 2).map((f) => <Field key={f.name} f={f} form={ed.form} setForm={ed.setForm} />)}
-          <div>
-            <Field f={NEWS_FIELDS[2]} form={ed.form} setForm={ed.setForm} />
-            <div className="va-drop">
-              <NewsBanner item={{ ...ed.editing, title: ed.form.title || "Judul berita", content: ed.form.content, image: ed.form.image }} linked={false} />
-            </div>
+          <div className="v-field">
+            <span>{NEWS_FIELDS[2].label}</span>
+            <ImageUpload value={ed.form.image} onChange={(url) => ed.setForm({ ...ed.form, image: url })}>
+              <div className="va-drop">
+                <NewsBanner item={{ ...ed.editing, title: ed.form.title || "Judul berita", content: ed.form.content, image: ed.form.image }} linked={false} />
+              </div>
+            </ImageUpload>
           </div>
           <Field f={NEWS_FIELDS[3]} form={ed.form} setForm={ed.setForm} />
           <div className="v-span-2"><Notice error={ed.act.error} /><FormActions busy={ed.act.busy} onCancel={() => ed.setEditing(null)} /></div>
@@ -699,8 +854,9 @@ export function AdminProducts() {
 
             <aside className="va-card va-img-card">
               <h3>Gambar Produk</h3>
-              <div className="va-img">{img ? <img src={img} alt={f.name || "Produk"} /> : <span>Belum ada gambar</span>}</div>
-              <label className="v-field"><span>Ganti Gambar (JPG/PNG ≤ 2 MB)</span><input placeholder="Jersey.png" value={f.image || ""} onChange={(e) => ed.setForm({ ...f, image: e.target.value })} /></label>
+              <ImageUpload value={f.image} onChange={(url) => ed.setForm({ ...f, image: url })}>
+                <div className="va-img">{img ? <img src={img} alt={f.name || "Produk"} /> : <span>Belum ada gambar</span>}</div>
+              </ImageUpload>
               <small className="fg-muted">Pratinjau harga</small>
               <p className="va-price-normal">Normal: {rupiah(f.price)}</p>
               <p className="va-price-member">Anggota: {rupiah(memberP)} (-{Number(f.member_discount_percent || 0)}%)</p>
@@ -761,6 +917,136 @@ export function AdminProducts() {
           </tbody>
         </table>
       </DataState>
+    </Admin>
+  );
+}
+
+/* ================= KELOLA AKUN (revisi) ================= */
+const ROLE_FILTERS = [["Semua", ""], ["Anggota", "member"], ["Admin", "admin"]];
+
+export function AdminAccounts() {
+  const me = getSession()?.user;
+  const [role, setRole] = useState("");
+  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [tick, setTick] = useState(0);
+  const [modal, setModal] = useState(null); // { mode: create|edit|reset, user }
+  const [form, setForm] = useState({});
+  const act = useAction();
+  const { data, loading, error } = useFetch(
+    () => adminGet("/admin/accounts", { page, ...(role && { role }), ...(search && { search }) }),
+    [role, search, page, tick]
+  );
+  const rows = listOf(data);
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
+
+  const open = (mode, user) => {
+    act.setError(""); act.setOk("");
+    setForm(mode === "edit"
+      ? { name: user.name, email: user.email, status: user.status, nim: user.member_profile?.nim || "", phone: user.member_profile?.phone || "" }
+      : { name: "", email: "", password: "", confirm: "" });
+    setModal({ mode, user });
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const { mode, user } = modal;
+    if (mode !== "edit" && form.password !== form.confirm) return act.setError("Konfirmasi password tidak sama.");
+    const ok = await act.run(
+      () => mode === "create" ? adminPost("/admin/accounts", { name: form.name, email: form.email, password: form.password })
+        : mode === "edit" ? adminPut(`/admin/accounts/${user.id}`, { name: form.name, email: form.email, status: form.status, nim: form.nim || null, phone: form.phone || null })
+        : adminPost(`/admin/accounts/${user.id}/reset-password`, { password: form.password }),
+      mode === "create" ? "Akun admin ditambahkan." : mode === "edit" ? "Akun diperbarui." : `Password ${user.name} berhasil direset.`
+    );
+    if (ok) { setModal(null); setTick((t) => t + 1); }
+  };
+
+  const remove = async (u) => {
+    if (!window.confirm(`Hapus akun ${u.name} (${u.email})? Tindakan ini tidak bisa dibatalkan.`)) return;
+    if (await act.run(() => adminDelete(`/admin/accounts/${u.id}`), "Akun dihapus.")) setTick((t) => t + 1);
+  };
+
+  const title = modal && { create: "Tambah Akun Admin", edit: `Ubah Akun ${modal.user?.name}`, reset: `Reset Password ${modal.user?.name}` }[modal.mode];
+
+  return (
+    <Admin title="Kelola Akun">
+      <Head title="Kelola Akun" sub="Kelola akun anggota dan admin: ubah data, status, reset password, atau hapus." action={<button type="button" className="btn-primary va-add" onClick={() => open("create")}>+ Tambah Admin</button>} />
+      <form className="va-tx-filter" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
+        <Chips value={role} onChange={(v) => { setRole(v); setPage(1); }} options={ROLE_FILTERS} />
+        <label className="v-field va-search">
+          <span>Cari</span>
+          <input type="search" placeholder="Nama atau email, lalu Enter" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      </form>
+      <Notice error={modal ? "" : act.error} ok={act.ok} />
+      <DataState loading={loading} error={error}>
+        <table className="v-dtable va-table">
+          <thead><tr><th>Nama</th><th>Email</th><th>Peran</th><th>NIM</th><th>Nomor HP</th><th>Status</th><th>Aksi</th></tr></thead>
+          <tbody>
+            {rows.map((u) => (
+              <tr key={u.id}>
+                <td><strong>{u.name}</strong>{u.id === me?.id && <small className="va-sub">(akun kamu)</small>}</td>
+                <td>{u.email}</td>
+                <td><span className={u.role === "admin" ? "va-type va-type-member" : "va-type va-type-blue"}>{u.role === "admin" ? "Admin" : "Anggota"}</span></td>
+                <td>{u.member_profile?.nim || "-"}</td>
+                <td>{u.member_profile?.phone || "-"}</td>
+                <td><Pill s={u.status} /></td>
+                <td className="va-actions">
+                  <Edit onClick={() => open("edit", u)} />
+                  <button type="button" className="va-btn va-btn-dark" onClick={() => open("reset", u)}>Reset Password</button>
+                  {u.id !== me?.id && <Del onClick={() => remove(u)} />}
+                </td>
+              </tr>
+            ))}
+            {rows.length === 0 && <tr><td colSpan={7} className="va-empty">Tidak ada akun pada filter ini.</td></tr>}
+          </tbody>
+        </table>
+        {data && <p className="va-note">Menampilkan {rows.length} dari {data.total ?? rows.length} akun.</p>}
+        {data?.last_page > 1 && <Pagination page={page} totalPages={data.last_page} onChange={setPage} />}
+      </DataState>
+
+      {modal && (
+        <Dialog title={title} sub={modal.mode === "create" ? "Akun admin langsung aktif (Approved)." : modal.user?.email} onClose={() => setModal(null)}>
+          <form onSubmit={submit}>
+            {modal.mode !== "reset" && (
+              <>
+                <label className="v-field"><span>Nama *</span><input required maxLength={100} value={form.name} onChange={set("name")} /></label>
+                <label className="v-field"><span>Email *</span><input required type="email" maxLength={100} value={form.email} onChange={set("email")} /></label>
+              </>
+            )}
+            {modal.mode === "edit" && (
+              <>
+                <label className="v-field">
+                  <span>Status</span>
+                  <select value={form.status} onChange={set("status")}>
+                    <option value="approved">Approved (aktif)</option>
+                    <option value="pending">Pending</option>
+                    <option value="rejected">Rejected (tidak bisa login)</option>
+                  </select>
+                </label>
+                {modal.user.role === "member" && (
+                  <div className="v-order-grid">
+                    <label className="v-field"><span>NIM</span><input maxLength={20} value={form.nim} onChange={set("nim")} /></label>
+                    <label className="v-field"><span>Nomor HP</span><input type="tel" maxLength={20} value={form.phone} onChange={set("phone")} /></label>
+                  </div>
+                )}
+              </>
+            )}
+            {modal.mode !== "edit" && (
+              <>
+                <label className="v-field"><span>{modal.mode === "reset" ? "Password baru *" : "Password *"}</span><input required type="password" minLength={8} autoComplete="new-password" placeholder="Minimal 8 karakter" value={form.password} onChange={set("password")} /></label>
+                <label className="v-field"><span>Konfirmasi password *</span><input required type="password" minLength={8} autoComplete="new-password" value={form.confirm} onChange={set("confirm")} /></label>
+              </>
+            )}
+            <Notice error={act.error} />
+            <div className="va-dialog-actions">
+              <button type="submit" className="va-btn va-btn-green" disabled={act.busy}>{act.busy ? "Menyimpan..." : "Simpan"}</button>
+              <button type="button" className="va-btn va-btn-dark" onClick={() => setModal(null)}>Batal</button>
+            </div>
+          </form>
+        </Dialog>
+      )}
     </Admin>
   );
 }

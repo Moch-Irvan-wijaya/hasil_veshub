@@ -823,3 +823,19 @@ td.va-stack > .va-btn { display: flex; width: fit-content; margin: 0 0 6px !impo
   .va-sizes { max-width: none; }
   .va-content { padding: 20px 16px; }
 }
+
+/* ---------- Revisi: pilihan bagian panitia dengan keterangan ---------- */
+.v-choice-grid { grid-template-columns: repeat(2, 1fr); }
+.v-choice-grid button { height: auto; min-height: 60px; padding: 10px 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.v-choice-hint { font-size: 11px; font-weight: 500; color: var(--muted); }
+.v-choice-grid button.active .v-choice-hint { color: #3a2d08; }
+
+/* ---------- Revisi: unggah gambar admin ---------- */
+.va-upload { display: flex; flex-direction: column; gap: 10px; cursor: pointer; margin-bottom: 14px; }
+.va-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
+.va-upload-btn { display: flex; align-items: center; justify-content: center; height: 42px; border-radius: 8px; background: #1c1c21; border: 1px solid var(--border); font-size: 13px; font-weight: 700; color: var(--text); }
+.va-upload:hover .va-upload-btn, .va-file:focus-visible + .va-upload-btn { border-color: var(--gold); color: var(--gold); }
+.va-tx-filter { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.va-tx-filter .va-search { min-width: 320px; margin-bottom: 18px; }
+.va-proof-sm { height: 200px; margin-top: 14px; }
+.va-dialog { max-height: 86vh; overflow-y: auto; }

@@ -13,7 +13,12 @@ import { Notice, useAction } from "./shared";
 
 const EVENT_LABEL = { open: "Open", closed: "Closed", finished: "Finished" };
 const REG_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected" };
-const POSITIONS = ["Acara", "Humas", "Dokumentasi", "Konsumsi", "Perlengkapan", "Publikasi"];
+const POSITIONS = [
+  ["Acara", "Rundown dan jalannya acara"],
+  ["PDD", "Publikasi & Dokumentasi"],
+  ["Humas", "Hubungan masyarakat"],
+  ["Perlengkapan", "Alat, tempat, logistik, dan konsumsi"],
+];
 const GAME_ROLES = ["Jungler", "Roamer", "Gold Laner", "EXP Laner", "Mid Laner", "IGL", "Support", "Lainnya"];
 const PER_PAGE = 5;
 
@@ -34,11 +39,10 @@ function EventRow({ ev, reg }) {
       <span className={`v-pill v-pill-${ev.status}`}>{EVENT_LABEL[ev.status] || ev.status}</span>
       {reg ? (
         <span className="v-btn-off">Terdaftar · {REG_LABEL[reg.status] || reg.status}</span>
-      ) : canJoin ? (
-        <Link to={`/anggota/event/${ev.id}/daftar`} className="btn-primary v-btn-sm">Daftar Panitia</Link>
-      ) : (
+      ) : !canJoin && (
         <span className="v-btn-off">Tidak tersedia</span>
       )}
+      <Link to={`/anggota/event/${ev.id}`} className={reg || !canJoin ? "v-btn-dark v-btn-sm" : "btn-primary v-btn-sm"}>Lihat Detail</Link>
     </article>
   );
 }
@@ -227,8 +231,10 @@ export function MemberCommitteeForm() {
                 <form className="fg-card v-order-card" onSubmit={submit}>
                   <h2>Pilih Bagian Kepanitiaan</h2>
                   <div className="v-choice-grid" role="radiogroup" aria-label="Bagian kepanitiaan">
-                    {POSITIONS.map((p) => (
-                      <button key={p} type="button" role="radio" aria-checked={position === p} className={position === p ? "active" : ""} onClick={() => setPosition(p)}>{p}</button>
+                    {POSITIONS.map(([p, hint]) => (
+                      <button key={p} type="button" role="radio" aria-checked={position === p} className={position === p ? "active" : ""} onClick={() => setPosition(p)}>
+                        {p}<small className="v-choice-hint">{hint}</small>
+                      </button>
                     ))}
                   </div>
                   <h2>Data Anggota (dari akun)</h2>

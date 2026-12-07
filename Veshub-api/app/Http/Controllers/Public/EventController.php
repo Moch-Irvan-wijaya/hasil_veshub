@@ -49,6 +49,11 @@ class EventController extends Controller
             'guest_phone' => ['required', 'string', 'max:20', 'regex:/^[0-9+\-\s]{8,20}$/'],
             'guest_email' => 'required|email|max:100',
             'team_name' => 'required|string|max:100',
+            'guest_npm' => 'required|string|max:20',
+            'guest_prodi' => 'required|string|max:100',
+            'guest_faculty' => 'required|string|max:100',
+            'game_nick' => 'required|string|max:50',
+            'game_id' => 'required|string|max:50',
         ]);
 
         // AB-05: event Open dan sebelum batas pendaftaran
@@ -81,6 +86,11 @@ class EventController extends Controller
             'guest_phone' => $data['guest_phone'],
             'guest_email' => strtolower($data['guest_email']),
             'team_name' => $data['team_name'],
+            'guest_npm' => $data['guest_npm'],
+            'guest_prodi' => $data['guest_prodi'],
+            'guest_faculty' => $data['guest_faculty'],
+            'game_nick' => $data['game_nick'],
+            'game_id' => $data['game_id'],
             'status' => 'pending',
         ]);
 

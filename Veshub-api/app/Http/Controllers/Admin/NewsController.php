@@ -71,7 +71,7 @@ class NewsController extends Controller
         $request->validate([
             'title' => 'required|string|max:255',
             'content' => 'required|string',
-            'image' => 'nullable|url|max:255',
+            'image' => 'nullable|string|max:255',
             'published_at' => 'nullable|date',
         ]);
 

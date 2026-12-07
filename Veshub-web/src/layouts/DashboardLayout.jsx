@@ -14,7 +14,8 @@ const GROUPS = [
     ["Validasi Event", "/admin/validasi-event", "pending_registrations"],
   ]],
   ["Konten", [["Berita", "/admin/berita"], ["Agenda / Event", "/admin/event"], ["Divisi", "/admin/divisi"], ["Profil Organisasi", "/admin/organisasi"]]],
-  ["Merchandise", [["Produk & Diskon", "/admin/produk"]]],
+  ["Merchandise", [["Produk & Diskon", "/admin/produk"], ["Riwayat Transaksi", "/admin/transaksi"]]],
+  ["Akun", [["Kelola Akun", "/admin/akun"]]],
 ];
 
 export default function DashboardLayout({ children, role = "member", title = "Dashboard" }) {
