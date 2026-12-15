@@ -49,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 $payload['errors'] = $exception->errors();
             } elseif ($exception instanceof NotFoundHttpException) {
                 $payload['message'] = 'Data tidak ditemukan.';
+            } elseif ($status === 429) {
+                $payload['message'] = 'Terlalu banyak percobaan. Silakan tunggu 1 menit lalu coba lagi.';
             } elseif ($status >= 500 && ! config('app.debug')) {
                 $payload['message'] = 'Terjadi kesalahan pada server.';
             }

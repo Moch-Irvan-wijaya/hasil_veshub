@@ -60,18 +60,25 @@ const Del = ({ onClick }) => <button type="button" className="va-btn va-btn-red"
 const Edit = ({ onClick }) => <button type="button" className="va-btn va-btn-dark" onClick={onClick}>Edit</button>;
 
 /** Grafik batang sederhana (tanpa library): rows = [{date, value, title}] */
-function BarChart({ rows, label }) {
+function BarChart({ rows, label, onPick, picked }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   const total = rows.reduce((n, r) => n + r.value, 0);
   return (
     <figure className="va-chart" aria-label={`${label}: total ${total}`}>
       <div className="va-chart-bars">
         {rows.map((r) => (
-          <div key={r.date} className="va-chart-col" title={r.title}>
+          <button
+            key={r.date}
+            type="button"
+            className={`va-chart-col${picked === r.date ? " picked" : ""}`}
+            title={r.title}
+            disabled={!onPick}
+            onClick={() => onPick?.(r.date)}
+          >
             <span className="va-chart-val">{r.value || ""}</span>
-            <div className="va-chart-bar" style={{ height: `${(r.value / max) * 100}%` }} />
+            <span className="va-chart-bar" style={{ height: `${(r.value / max) * 100}%` }} />
             <span className="va-chart-day">{Number(r.date.slice(8))}</span>
-          </div>
+          </button>
         ))}
       </div>
       <figcaption>{label} · total {total} pesanan · {day(rows[0]?.date)} – {day(rows.at(-1)?.date)}</figcaption>
@@ -343,17 +350,21 @@ const BuyerType = ({ o }) => <span className={o.is_member ? "va-type va-type-mem
 export function AdminTransactions() {
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
+  const [date, setDate] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState(null);
   const [tick, setTick] = useState(0);
   const act = useAction();
   const { data, loading, error } = useFetch(
-    () => adminGet("/admin/orders", { page, ...(status && { status }), ...(search && { search }) }),
-    [status, search, page, tick]
+    () => adminGet("/admin/orders", { page, ...(status && { status }), ...(search && { search }), ...(date && { date }) }),
+    [status, search, date, page, tick]
   );
   const stats = useFetch(() => adminGet("/admin/dashboard"));
   const rows = listOf(data);
+
+  // Pilih tanggal -> langsung tampilkan pesanan yang sudah di-ACC (Paid) pada tanggal itu
+  const pickDate = (d) => { setDate(d); if (d) setStatus("paid"); setPage(1); };
 
   const confirmPickup = async (o) => {
     if (!window.confirm(`Tandai pesanan ${o.order_code} sudah diambil? Status ini tidak bisa dikembalikan menjadi "Belum".`)) return;
@@ -365,13 +376,20 @@ export function AdminTransactions() {
       <Head title="Riwayat Transaksi" sub="Semua pesanan merchandise beserta status pembayaran dan validasinya." />
       {stats.data?.daily_orders && (
         <BarChart
-          label="Pembelian Paid per hari, 1 bulan terakhir"
+          label="Pembelian Paid per hari, 1 bulan terakhir (klik batang untuk melihat pesanannya)"
+          onPick={pickDate}
+          picked={date}
           rows={stats.data.daily_orders.map((d) => ({ date: d.date, value: d.paid, title: `${day(d.date)}: ${d.paid} pesanan paid · ${rupiah(d.paid_amount)}` }))}
         />
       )}
       <Notice error={act.error} ok={act.ok} />
       <form className="va-tx-filter" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
         <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={TX_FILTERS} />
+        <label className="v-field va-date">
+          <span>Tanggal pesanan</span>
+          <input type="date" value={date} max={toWIB(new Date().toISOString()).slice(0, 10)} onChange={(e) => pickDate(e.target.value)} />
+        </label>
+        {date && <button type="button" className="va-btn va-btn-dark va-date-reset" onClick={() => pickDate("")}>Semua tanggal</button>}
         <label className="v-field va-search">
           <span>Cari</span>
           <input type="search" placeholder="Kode pesanan atau nama pembeli, lalu Enter" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -403,7 +421,12 @@ export function AdminTransactions() {
             {rows.length === 0 && <tr><td colSpan={9} className="va-empty">Tidak ada transaksi pada filter ini.</td></tr>}
           </tbody>
         </table>
-        {data && <p className="va-note">Menampilkan {rows.length} dari {data.total ?? rows.length} transaksi.</p>}
+        {data && (
+          <p className="va-note">
+            Menampilkan {rows.length} dari {data.total ?? rows.length} transaksi
+            {date && <> pada <strong>{day(date)}</strong>{status === "paid" && " yang sudah di-ACC (Paid)"}</>}.
+          </p>
+        )}
         {data?.last_page > 1 && <Pagination page={page} totalPages={data.last_page} onChange={setPage} />}
       </DataState>
 

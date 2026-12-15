@@ -50,9 +50,12 @@ Route::post('/events/{id}/register-participant', [PublicEventController::class, 
 Route::get('/products', [PublicProductController::class, 'index']);
 Route::get('/products/{id}', [PublicProductController::class, 'show']);
 
-Route::post('/orders', [PublicOrderController::class, 'store']);
-Route::get('/orders/{code}', [PublicOrderController::class, 'show']);
-Route::post('/orders/{code}/payment', [PublicOrderController::class, 'uploadPayment']);
+// Batas per IP: buat pesanan 3x/menit, cek & upload bukti 10x/menit (cegah spam dan tebak kode)
+Route::post('/orders', [PublicOrderController::class, 'store'])->middleware('throttle:3,1,orders-create');
+Route::middleware('throttle:10,1,orders-check')->group(function () {
+    Route::get('/orders/{code}', [PublicOrderController::class, 'show']);
+    Route::post('/orders/{code}/payment', [PublicOrderController::class, 'uploadPayment']);
+});
 
 /*
 |--------------------------------------------------------------------------

@@ -19,6 +19,10 @@ class OrderController extends Controller
         if ($request->filled('status')) {
             $query->where('status', $request->status);
         }
+        if ($request->filled('date')) {
+            $request->validate(['date' => 'date_format:Y-m-d']);
+            $query->whereDate('created_at', $request->date);
+        }
         if ($request->filled('search')) {
             $s = '%'.$request->search.'%';
             $query->where(fn ($w) => $w->where('order_code', 'like', $s)->orWhere('guest_name', 'like', $s)

@@ -215,8 +215,13 @@ class OrderService
 
     private function newCode(): string
     {
+        // 8 karakter acak (tanpa O/0/I/1 yang mirip), sekitar 850 miliar kemungkinan
+        $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         do {
-            $code = 'VES-'.random_int(100000, 999999);
+            $code = 'VES-';
+            for ($i = 0; $i < 8; $i++) {
+                $code .= $chars[random_int(0, strlen($chars) - 1)];
+            }
         } while (Order::where('order_code', $code)->exists());
 
         return $code;

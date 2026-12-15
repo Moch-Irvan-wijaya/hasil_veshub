@@ -893,3 +893,12 @@ td.va-stack > .va-btn { display: flex; width: fit-content; margin: 0 0 6px !impo
 .va-chart-val { font-size: 11px; font-weight: 700; color: var(--gold); min-height: 14px; }
 .va-chart-day { font-size: 10px; color: var(--muted); }
 .va-chart figcaption { margin-top: 12px; font-size: 12px; color: var(--muted); }
+.va-chart-col { background: none; border: 0; padding: 0; cursor: pointer; border-radius: 4px; }
+.va-chart-col:disabled { cursor: default; }
+.va-chart-col:not(:disabled):hover .va-chart-bar, .va-chart-col.picked .va-chart-bar { background: #fff; }
+.va-chart-col:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.va-chart-bar { display: block; }
+.va-tx-filter .va-date { margin-bottom: 18px; margin-left: auto; }
+.va-tx-filter .va-date input { background: var(--surface); color-scheme: dark; }
+.va-tx-filter .va-date-reset { margin-bottom: 18px; }
+.va-tx-filter .va-search { min-width: 240px; flex: 0 1 280px; }
