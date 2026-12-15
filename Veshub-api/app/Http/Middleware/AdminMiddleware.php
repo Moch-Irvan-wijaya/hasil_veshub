@@ -17,6 +17,14 @@ class AdminMiddleware
             ], 403);
         }
 
+        // Admin yang dinonaktifkan langsung ditolak, walau token lamanya masih aktif
+        if ($request->user()->status !== 'approved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Akun admin ini sudah dinonaktifkan.'
+            ], 403);
+        }
+
         return $next($request);
     }
 }

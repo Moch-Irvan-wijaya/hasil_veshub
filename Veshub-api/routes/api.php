@@ -33,8 +33,9 @@ use App\Http\Controllers\Admin\UploadController;
 | PUBLIC (pengunjung, tanpa login)
 |--------------------------------------------------------------------------
 */
-Route::post('/register', [RegisterController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
+// Batas 5x/menit per IP supaya kata sandi tidak bisa ditebak beruntun (brute force)
+Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1,auth-register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1,auth-login');
 
 Route::get('/stats', [InfoController::class, 'stats']);
 Route::get('/organization', [InfoController::class, 'organization']);
