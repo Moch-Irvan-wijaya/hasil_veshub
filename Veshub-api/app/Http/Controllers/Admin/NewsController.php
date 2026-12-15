@@ -41,7 +41,7 @@ class NewsController extends Controller
     public function store(Request $request)
     {
         $request->validate([
-            'title' => 'required|string|max:255',
+            'title' => 'required|string|max:200',
             'content' => 'required|string',
             'image' => 'nullable|string|max:255',
             'published_at' => 'nullable|date',
@@ -69,7 +69,7 @@ class NewsController extends Controller
         $news = News::findOrFail($id);
 
         $request->validate([
-            'title' => 'required|string|max:255',
+            'title' => 'required|string|max:200',
             'content' => 'required|string',
             'image' => 'nullable|string|max:255',
             'published_at' => 'nullable|date',

@@ -15,26 +15,38 @@ class EventController extends Controller
         $events = Event::withCount([
             'registrations as participants_count' => fn ($q) => $q
                 ->where('registration_type', 'participant')->where('status', 'approved'),
+            'registrations as committee_count' => fn ($q) => $q
+                ->where('registration_type', 'committee')->where('status', 'approved'),
         ])->orderBy('event_date')->get();
+
+        $events->each(fn ($event) => $event->withCommitteeSlots());
 
         return response()->json(['success' => true, 'data' => $events]);
     }
 
-    public function show($id)
+    public function show(Request $request, $id)
     {
         $event = Event::withCount([
             'registrations as participants_count' => fn ($q) => $q
                 ->where('registration_type', 'participant')->where('status', 'approved'),
+            'registrations as committee_count' => fn ($q) => $q
+                ->where('registration_type', 'committee')->where('status', 'approved'),
         ])->findOrFail($id);
 
         // Hanya pendaftar Approved yang tampil, dan tanpa data kontak (privasi)
         $approved = $event->registrations()->with('user:id,name')->where('status', 'approved')->get();
 
-        $data = $event->toArray();
+        // KF-23: daftar panitia hanya untuk anggota dan admin (pratinjau)
+        $role = $request->user('sanctum')?->role;
+        $canSeeCommittee = in_array($role, ['member', 'admin'], true);
+
+        $data = $event->withCommitteeSlots()->toArray();
         $data['participants'] = $approved->where('registration_type', 'participant')->values()
             ->map(fn ($r) => ['team_name' => $r->team_name, 'name' => $r->guest_name]);
-        $data['committee'] = $approved->where('registration_type', 'committee')->values()
-            ->map(fn ($r) => ['name' => $r->user?->name, 'position' => $r->position]);
+        $data['committee'] = $canSeeCommittee
+            ? $approved->where('registration_type', 'committee')->values()
+                ->map(fn ($r) => ['name' => $r->user?->name, 'position' => $r->position])
+            : [];
 
         return response()->json(['success' => true, 'data' => $data]);
     }

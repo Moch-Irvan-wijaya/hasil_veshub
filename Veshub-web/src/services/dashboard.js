@@ -9,8 +9,8 @@ export const myOrders = () => api.get("/member/orders").then(d);
 export const myProfile = () => api.get("/member/profile").then(d);
 export const saveProfile = (form) => api.post("/member/profile", form).then(d);
 export const myRegistrations = () => api.get("/member/my-registrations").then(d);
-export const registerCommittee = (eventId, position) =>
-  api.post(`/member/events/${eventId}/register-committee`, { position }).then(d);
+export const registerCommittee = (eventId, payload) =>
+  api.post(`/member/events/${eventId}/register-committee`, payload).then(d);
 export const uploadMemberProof = (orderId, file) => {
   const form = new FormData();
   form.append("proof", file);
@@ -28,3 +28,4 @@ export const adminUpload = (file) => {
   form.append("image", file);
   return api.post("/admin/uploads/image", form).then(d).then((x) => x.url);
 };
+

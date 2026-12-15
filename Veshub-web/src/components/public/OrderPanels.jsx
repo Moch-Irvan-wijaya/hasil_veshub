@@ -1,5 +1,6 @@
 import { useState } from "react";
 import logo from "../../pages/public/images/logo-veshub.png";
+import qrisImage from "../../pages/public/images/qris-ves.jpg";
 import useFetch from "../../hooks/useFetch";
 import { getRequestErrorMessage } from "../../services/auth";
 import { fmtDate, fmtTime, getProducts, resolveImage, rupiah, uploadProof } from "../../services/veshub";
@@ -58,7 +59,7 @@ export function OrderSummaryCard({ order, title, showNormal = false }) {
 }
 
 /** Kartu kanan: unggah bukti / status pembayaran (Figma P12B–E & M05A–D). */
-export function PaymentPanel({ order, onUploaded, showTransfer = false }) {
+export function PaymentPanel({ order, onUploaded }) {
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [fileError, setFileError] = useState("");
@@ -110,9 +111,14 @@ export function PaymentPanel({ order, onUploaded, showTransfer = false }) {
               {order.payment?.rejection_reason || "Bukti bayar tidak sesuai."}
             </div>
           )}
-          {showTransfer && !rejected && (
-            <div className="v-callout v-callout-blue v-check-transfer">Transfer sesuai total ke Bank Contoh · 1234 5678 90 · a.n. UKM Veteran Esport.</div>
-          )}
+          <div className="qris-section">
+            <h3>Bayar dengan QRIS</h3>
+            <p>Scan kode QRIS di bawah menggunakan aplikasi pembayaran, lalu bayar sesuai total pesanan.</p>
+            <div className="qris-image-container">
+              <img src={qrisImage} alt="Kode QRIS VES untuk pembayaran pesanan" />
+            </div>
+            <p>Setelah pembayaran berhasil, unggah bukti pembayaran di bawah ini.</p>
+          </div>
           <label className="v-drop" onDragOver={(e) => e.preventDefault()} onDrop={pickFile}>
             <input type="file" accept="image/png,image/jpeg" onChange={pickFile} aria-label="Pilih bukti bayar" />
             {preview ? <img src={preview} alt="Preview bukti bayar" /> : <strong>Seret file ke sini atau pilih file</strong>}
@@ -122,9 +128,7 @@ export function PaymentPanel({ order, onUploaded, showTransfer = false }) {
           <button type="button" className="btn-primary v-check-btn" onClick={upload} disabled={uploading}>
             {uploading ? "Mengunggah..." : rejected ? "Unggah Ulang Bukti Bayar" : "Unggah Bukti Bayar"}
           </button>
-          {!showTransfer && (
-            <small className="fg-muted">Setelah diunggah, status {rejected ? "kembali " : ""}menjadi Waiting Validation{rejected ? "." : " hingga admin memeriksa."}</small>
-          )}
+          <small className="fg-muted">Setelah diunggah, status {rejected ? "kembali " : ""}menjadi Waiting Validation{rejected ? "." : " hingga admin memeriksa."}</small>
         </>
       )}
 

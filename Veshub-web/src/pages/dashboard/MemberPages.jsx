@@ -173,7 +173,7 @@ export function MemberOrderDetail() {
           {order && (
             <div className="v-check-layout v-detail-layout">
               <OrderSummaryCard order={order} showNormal />
-              <PaymentPanel order={order} showTransfer onUploaded={() => setTick((t) => t + 1)} />
+              <PaymentPanel order={order} onUploaded={() => setTick((t) => t + 1)} />
             </div>
           )}
         </DataState>
@@ -209,13 +209,32 @@ export function MemberCommitteeForm() {
   const event = useFetch(() => getEvent(id), [id]);
   const profile = useFetch(myProfile);
   const [position, setPosition] = useState("");
+  const [faculty, setFaculty] = useState("");
+  const [prodi, setProdi] = useState("");
   const act = useAction();
   const e = event.data;
+
+  // Kuota panitia: total + per bagian kepanitiaan (dihitung dari panitia Approved)
+  const totalFull = !!e && e.committee_quota > 0 && e.committee_count >= e.committee_quota;
+  const slotOf = (p) => (e?.committee_slots || []).find((s) => s.position === p);
+  const slotFull = (p) => {
+    const s = slotOf(p);
+    return totalFull || (!!s && s.quota > 0 && s.filled >= s.quota);
+  };
+  const slotText = (p) => {
+    const s = slotOf(p);
+    if (slotFull(p)) return "Penuh";
+    if (!s || !s.quota) return "Tanpa batas";
+    return `Terisi ${s.filled} / ${s.quota}`;
+  };
 
   const submit = async (ev) => {
     ev.preventDefault();
     if (!position) return act.setError("Pilih bagian kepanitiaan terlebih dahulu.");
-    const done = await act.run(() => registerCommittee(id, position));
+    if (slotFull(position)) return act.setError(`Kuota bagian ${position} sudah penuh.`);
+    if (!faculty.trim()) return act.setError("Fakultas wajib diisi.");
+    if (!prodi.trim()) return act.setError("Program studi wajib diisi.");
+    const done = await act.run(() => registerCommittee(id, { position, faculty: faculty.trim(), prodi: prodi.trim() }));
     if (done) navigate("/anggota/kepanitiaan", { state: { notice: "Pendaftaran panitia terkirim, menunggu validasi admin." } });
   };
 
@@ -232,17 +251,25 @@ export function MemberCommitteeForm() {
                   <h2>Pilih Bagian Kepanitiaan</h2>
                   <div className="v-choice-grid" role="radiogroup" aria-label="Bagian kepanitiaan">
                     {POSITIONS.map(([p, hint]) => (
-                      <button key={p} type="button" role="radio" aria-checked={position === p} className={position === p ? "active" : ""} onClick={() => setPosition(p)}>
-                        {p}<small className="v-choice-hint">{hint}</small>
+                      <button key={p} type="button" role="radio" aria-checked={position === p} className={position === p ? "active" : ""} disabled={slotFull(p)} onClick={() => setPosition(p)}>
+                        {p}<small className="v-choice-hint">{hint}</small><small className="v-choice-hint">{slotText(p)}</small>
                       </button>
                     ))}
                   </div>
-                  <h2>Data Anggota (dari akun)</h2>
+                  <h2>Data Anggota</h2>
                   <div className="v-order-grid">
                     <label className="v-field"><span>Nama</span><input readOnly value={profile.data?.name || ""} /></label>
                     <label className="v-field"><span>NIM</span><input readOnly value={profile.data?.nim || ""} /></label>
+                    <label className="v-field">
+                      <span>Fakultas *</span>
+                      <input required maxLength={100} placeholder="Contoh: Fakultas Ilmu Komputer" value={faculty} onChange={(ev) => setFaculty(ev.target.value)} />
+                    </label>
+                    <label className="v-field">
+                      <span>Program studi *</span>
+                      <input required maxLength={100} placeholder="Contoh: Sistem Informasi" value={prodi} onChange={(ev) => setProdi(ev.target.value)} />
+                    </label>
                   </div>
-                  <button type="submit" className="btn-primary v-cart-cta v-reg-btn" disabled={act.busy || !position}>{act.busy ? "Mengirim..." : "Daftar sebagai Panitia"}</button>
+                  <button type="submit" className="btn-primary v-cart-cta v-reg-btn" disabled={act.busy || !position || !faculty.trim() || !prodi.trim()}>{act.busy ? "Mengirim..." : "Daftar sebagai Panitia"}</button>
                 </form>
                 <aside className="fg-card v-order-card v-reg-event">
                   <h3>{e.title}</h3>
@@ -251,8 +278,9 @@ export function MemberCommitteeForm() {
                     <p><span>Waktu</span><strong>{fmtDate(e.event_date)} · {fmtTime(e.event_date)}</strong></p>
                     <p><span>Lokasi</span><strong>{e.location}</strong></p>
                     <p><span>Batas daftar</span><strong>{fmtDate(e.registration_deadline)}</strong></p>
+                    <p><span>Kuota panitia</span><strong>{e.committee_count || 0} / {e.committee_quota || "∞"} orang</strong></p>
                   </div>
-                  <small className="fg-muted">Status awal Pending, divalidasi admin. Kuota hanya berlaku untuk peserta. Satu anggota satu kali per event.</small>
+                  <small className="fg-muted">Status awal Pending, divalidasi admin. Kuota panitia dihitung dari panitia yang Approved, total dan per bagian. Satu anggota satu kali per event.</small>
                 </aside>
               </div>
             </>

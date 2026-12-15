@@ -44,10 +44,10 @@ class OrderController extends Controller
         ], 201);
     }
 
-    /** Cek status pesanan memakai kode pesanan */
+    /** Cek status pesanan pengunjung memakai kode pesanan (pesanan anggota lewat /member/orders) */
     public function show($code)
     {
-        $order = Order::where('order_code', strtoupper($code))->firstOrFail();
+        $order = Order::where('order_code', strtoupper($code))->whereNull('user_id')->firstOrFail();
 
         return response()->json(['success' => true, 'data' => $this->orders->present($order)]);
     }

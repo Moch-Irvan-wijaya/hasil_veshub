@@ -6,15 +6,24 @@ use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class EventRegistrationController extends Controller
 {
-    /** KF-14: anggota mendaftar sebagai panitia (tanpa batas kuota) */
+    /** KF-14: anggota mendaftar sebagai panitia (dibatasi kuota panitia total dan kuota per bagian) */
     public function registerCommittee(Request $request, $id)
     {
         $event = Event::findOrFail($id);
-        $data = $request->validate(['position' => 'required|string|max:100']);
+        $data = $request->validate([
+            'position' => ['required', 'string', Rule::in(['Acara', 'PDD', 'Humas', 'Perlengkapan'])],
+            'faculty' => 'required|string|max:100',
+            'prodi' => 'required|string|max:100',
+        ], [
+            'position.in' => 'Bagian kepanitiaan harus Acara, PDD, Humas, atau Perlengkapan.',
+            'faculty.required' => 'Fakultas wajib diisi.',
+            'prodi.required' => 'Program studi wajib diisi.',
+        ]);
 
         if ($event->status !== 'open') {
             $this->fail('Pendaftaran event ini sudah ditutup.');
@@ -29,11 +38,19 @@ class EventRegistrationController extends Controller
             $this->fail('Anda sudah mendaftar sebagai panitia pada event ini.');
         }
 
+        // Kuota panitia dihitung dari panitia Approved (total dan per bagian)
+        $full = $event->committeeFullMessage($data['position']);
+        if ($full) {
+            $this->fail($full);
+        }
+
         $reg = EventRegistration::create([
             'event_id' => $event->id,
             'user_id' => $request->user()->id,
             'registration_type' => 'committee',
             'position' => $data['position'],
+            'guest_faculty' => $data['faculty'],
+            'guest_prodi' => $data['prodi'],
             'status' => 'pending',
         ]);
 

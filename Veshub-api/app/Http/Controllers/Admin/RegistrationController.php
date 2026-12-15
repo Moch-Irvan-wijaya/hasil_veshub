@@ -26,11 +26,22 @@ class RegistrationController extends Controller
     {
         $reg = EventRegistration::with('event')->findOrFail($id);
 
-        if ($reg->registration_type === 'participant' && $reg->event->quota > 0) {
-            $approved = $reg->event->registrations()
-                ->where('registration_type', 'participant')->where('status', 'approved')->count();
-            if ($approved >= $reg->event->quota && $reg->status !== 'approved') {
-                throw ValidationException::withMessages(['quota' => ['Kuota peserta sudah penuh.']]);
+        if ($reg->status !== 'approved') {
+            if ($reg->registration_type === 'participant') {
+                // Kuota peserta
+                if ($reg->event->quota > 0) {
+                    $approved = $reg->event->registrations()
+                        ->where('registration_type', 'participant')->where('status', 'approved')->count();
+                    if ($approved >= $reg->event->quota) {
+                        throw ValidationException::withMessages(['quota' => ['Kuota peserta sudah penuh.']]);
+                    }
+                }
+            } else {
+                // Kuota panitia: total dan per bagian
+                $message = $reg->event->committeeFullMessage($reg->position);
+                if ($message) {
+                    throw ValidationException::withMessages(['quota' => [$message]]);
+                }
             }
         }
 

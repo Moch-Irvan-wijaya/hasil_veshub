@@ -31,6 +31,38 @@ function ApprovedTable({ head, rows }) {
   );
 }
 
+/** Kuota panitia: total + per bagian kepanitiaan (dihitung dari panitia Approved). Dipakai di tampilan anggota. */
+function CommitteeQuota({ e }) {
+  const total = e.committee_quota || 0;
+  const count = e.committee_count || 0;
+  const fill = total ? Math.min(100, (count / total) * 100) : 0;
+
+  return (
+    <>
+      <h2>Pendaftaran Panitia</h2>
+      <small>Kuota terisi (panitia Approved)</small>
+      <div className="v-event-bar"><span style={{ width: `${fill}%` }} /></div>
+      <strong className="v-event-count">{count} / {total || "∞"} orang</strong>
+      <small>Status: {LABEL[e.status]} · Batas {fmtDate(e.registration_deadline)}</small>
+      <div className="v-slot-list">
+        <small>Kuota per bagian kepanitiaan</small>
+        {(e.committee_slots || []).map((s) => {
+          const full = s.quota > 0 && s.filled >= s.quota;
+          return (
+            <div className="v-slot-row" key={s.position}>
+              <div className="v-slot-top">
+                <span>{s.position}</span>
+                <strong className={full ? "full" : ""}>{s.filled} / {s.quota || "∞"}{full ? " · Penuh" : ""}</strong>
+              </div>
+              <div className="v-event-bar"><span style={{ width: `${s.quota ? Math.min(100, (s.filled / s.quota) * 100) : 0}%` }} /></div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export default function EventDetailPage() {
   const { id } = useParams();
   const { data: e, loading, error, status } = useFetch(() => getEvent(id), [id]);
@@ -45,7 +77,9 @@ export default function EventDetailPage() {
 
   const canRegister =
     e && e.status === "open" && !isPast(e.registration_deadline) && (e.quota === 0 || e.participants_count < e.quota);
-  const canJoinCommittee = e && e.status === "open" && !isPast(e.registration_deadline);
+  const committeeFull = !!e && e.committee_quota > 0 && e.committee_count >= e.committee_quota;
+  const committeeOpen = !!e && e.status === "open" && !isPast(e.registration_deadline);
+  const canJoinCommittee = committeeOpen && !committeeFull;
   const desc = splitDescription(e?.description);
   const fill = e?.quota ? Math.min(100, (e.participants_count / e.quota) * 100) : 0;
 
@@ -83,7 +117,11 @@ export default function EventDetailPage() {
                   <p><span>Lokasi</span><strong>{e.location}</strong></p>
                   <p><span>Waktu pelaksanaan</span><strong>{fmtDate(e.event_date)} · {fmtTime(e.event_date)}</strong></p>
                   <p><span>Batas pendaftaran</span><strong>{fmtDate(e.registration_deadline)}</strong></p>
-                  <p><span>Kuota peserta</span><strong>{e.quota ? `${e.quota} tim` : "Tanpa batas"}</strong></p>
+                  {isMember ? (
+                    <p><span>Kuota panitia</span><strong>{e.committee_quota ? `${e.committee_quota} orang` : "Tanpa batas"}</strong></p>
+                  ) : (
+                    <p><span>Kuota peserta</span><strong>{e.quota ? `${e.quota} tim` : "Tanpa batas"}</strong></p>
+                  )}
                 </div>
 
                 {isMember ? null : (
@@ -113,17 +151,23 @@ export default function EventDetailPage() {
               </div>
 
               <aside className="v-event-side">
-                <h2>Pendaftaran Peserta</h2>
-                <small>Kuota terisi (peserta Approved)</small>
-                <div className="v-event-bar"><span style={{ width: `${fill}%` }} /></div>
-                <strong className="v-event-count">{e.participants_count} / {e.quota || "∞"} tim</strong>
-                <small>Status: {LABEL[e.status]} · Batas {fmtDate(e.registration_deadline)}</small>
-                {isMember ? null : isAdmin ? (
-                  <span className="v-event-cta v-event-cta-off">Admin tidak dapat mendaftar</span>
-                ) : canRegister ? (
-                  <Link to={`/pendaftaran-peserta?event=${e.id}`} className="btn-primary v-event-cta">Daftar sebagai Peserta</Link>
+                {isMember ? (
+                  <CommitteeQuota e={e} />
                 ) : (
-                  <span className="v-event-cta v-event-cta-off">Pendaftaran Ditutup</span>
+                  <>
+                    <h2>Pendaftaran Peserta</h2>
+                    <small>Kuota terisi (peserta Approved)</small>
+                    <div className="v-event-bar"><span style={{ width: `${fill}%` }} /></div>
+                    <strong className="v-event-count">{e.participants_count} / {e.quota || "∞"} tim</strong>
+                    <small>Status: {LABEL[e.status]} · Batas {fmtDate(e.registration_deadline)}</small>
+                    {isAdmin ? (
+                      <span className="v-event-cta v-event-cta-off">Admin tidak dapat mendaftar</span>
+                    ) : canRegister ? (
+                      <Link to={`/pendaftaran-peserta?event=${e.id}`} className="btn-primary v-event-cta">Daftar sebagai Peserta</Link>
+                    ) : (
+                      <span className="v-event-cta v-event-cta-off">Pendaftaran Ditutup</span>
+                    )}
+                  </>
                 )}
                 <hr />
                 {isMember ? (
@@ -139,6 +183,8 @@ export default function EventDetailPage() {
                       <small>Lihat panitia yang sudah disetujui, lalu daftar sebagai panitia.</small>
                       <Link to={`/anggota/event/${e.id}/daftar`} className="btn-outline v-event-cta">Daftar sebagai Panitia</Link>
                     </>
+                  ) : committeeOpen ? (
+                    <span className="v-event-cta v-event-cta-off">Kuota Panitia Penuh</span>
                   ) : (
                     <span className="v-event-cta v-event-cta-off">Pendaftaran Panitia Ditutup</span>
                   )

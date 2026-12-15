@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import PublicPageHero from "../../components/common/PublicPageHero";
 import { useCart } from "../../context/CartContext";
+import qrisImage from "./images/qris-ves.jpg";
 import { getRequestErrorMessage, getSession } from "../../services/auth";
 import useFetch from "../../hooks/useFetch";
 import { createOrder, getProducts, resolveImage, rupiah } from "../../services/veshub";
@@ -95,12 +96,16 @@ export default function OrderPage() {
             ))}
             <p><span>Total Bayar</span><strong className="v-gold">{rupiah(created.total_price)}</strong></p>
           </div>
-          <div className="v-callout v-callout-blue">
-            <strong>Transfer sesuai total ke rekening UKM VES</strong><br />
-            Bank Contoh · 1234 5678 90 · a.n. UKM Veteran Esport (diisi admin). Setelah itu unggah bukti bayar.
+          <div className="qris-section">
+            <h3>Bayar dengan QRIS</h3>
+            <p>Scan kode QRIS di bawah menggunakan aplikasi pembayaran, lalu bayar sesuai total pesanan.</p>
+            <div className="qris-image-container">
+              <img src={qrisImage} alt="Kode QRIS VES untuk pembayaran pesanan" />
+            </div>
+            <p>Setelah pembayaran berhasil, lanjutkan untuk mengunggah bukti pembayaran.</p>
           </div>
           <div className="v-done-actions">
-            <Link to={`/cek-pesanan?code=${created.order_code}`} className="btn-primary">Unggah Bukti Bayar</Link>
+            <Link to={member ? `/anggota/pesanan/${created.id}` : `/cek-pesanan?code=${created.order_code}`} className="btn-primary">Unggah Bukti Bayar</Link>
             <button type="button" className="v-btn-dark" onClick={copyCode}>{copied ? "Kode tersalin ✓" : "Salin Kode"}</button>
           </div>
         </section>

@@ -839,3 +839,27 @@ td.va-stack > .va-btn { display: flex; width: fit-content; margin: 0 0 6px !impo
 .va-tx-filter .va-search { min-width: 320px; margin-bottom: 18px; }
 .va-proof-sm { height: 200px; margin-top: 14px; }
 .va-dialog { max-height: 86vh; overflow-y: auto; }
+
+
+/* ===== Kuota panitia per bagian kepanitiaan ===== */
+.v-slot-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.v-slot-row .v-event-bar { margin: 4px 0 0; }
+.v-slot-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 13px; }
+.v-slot-top span { font-weight: 600; color: var(--text); }
+.v-slot-top strong { font-size: 13px; font-weight: 700; color: var(--gold); white-space: nowrap; }
+.v-slot-top strong.full { color: #f87171; }
+.v-choice-grid button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Kartu kuota panitia di validasi event admin (menimpa aturan .va-quota div) */
+.va-quota .v-slot-list { display: flex; flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; }
+.va-quota .v-slot-row { display: block; }
+.va-quota .v-slot-top { display: flex; justify-content: space-between; align-items: baseline; }
+.va-quota .v-slot-top strong { font-size: 13px; }
+
+/* Form kuota panitia di Kelola Event admin */
+.va-committee-box { grid-column: 1 / -1; border-top: 1px solid var(--border); margin-top: 6px; padding-top: 18px; }
+.va-committee-box h3 { color: var(--gold); font-size: 16px; margin: 0 0 4px; }
+.va-committee-box > p { font-size: 12px; color: var(--muted); margin: 0 0 14px; }
+.va-committee-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 14px; }
+.va-grid-event .va-committee-grid .v-field { grid-column: auto; }
+@media (max-width: 900px) { .va-committee-grid { grid-template-columns: 1fr 1fr; } } 

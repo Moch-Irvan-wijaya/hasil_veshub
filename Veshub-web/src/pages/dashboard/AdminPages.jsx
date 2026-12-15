@@ -167,7 +167,7 @@ export function AdminMembership() {
           </tbody>
         </table>
       </DataState>
-      <p className="v-callout v-callout-blue">Admin pemvalidasi dan waktu validasi dicatat otomatis (KF-23). Akun Approved dapat login dan mendapat diskon. Akun Rejected tidak dapat login.</p>
+      <p className="v-callout v-callout-blue">Admin pemvalidasi dan waktu validasi dicatat otomatis (KF-25). Akun Approved dapat login dan mendapat diskon. Akun Rejected tidak dapat login.</p>
 
       {confirm && (() => {
         const ok = confirm.action === "approve";
@@ -183,7 +183,7 @@ export function AdminMembership() {
               ["Cek Domain", CAMPUS.test(m.email) ? <span className="va-green">Valid</span> : <span className="va-red">Tidak valid</span>]]} />
             <p className={`v-callout ${ok ? "v-callout-green" : "va-callout-red"}`}>
               {ok ? "Akun berubah menjadi Approved: dapat login dan mendapat diskon merchandise otomatis (AB-03)." : "Akun berubah menjadi Rejected: tidak dapat login."}
-              <br />Admin pemvalidasi dan waktu validasi dicatat otomatis (KF-23).
+              <br />Admin pemvalidasi dan waktu validasi dicatat otomatis (KF-25).
             </p>
             <Notice error={act.error} />
             <div className="va-dialog-actions">
@@ -280,7 +280,7 @@ export function AdminOrders() {
                   <button type="button" className="va-btn va-btn-green" disabled={act.busy} onClick={() => decide("approve")}>Setujui (Paid + kurangi stok)</button>
                   <button type="button" className="va-btn va-btn-red" disabled={act.busy} onClick={() => { act.setError(""); setRejecting(true); }}>Tolak</button>
                 </div>
-                <small className="va-note">Tercatat: admin pemvalidasi + waktu validasi (KF-23)</small>
+                <small className="va-note">Tercatat: admin pemvalidasi + waktu validasi (KF-25)</small>
               </aside>
             );
           })()}
@@ -383,20 +383,25 @@ export function AdminTransactions() {
 /* ================= A04 VALIDASI EVENT ================= */
 export function AdminEventValidation() {
   const events = useFetch(() => adminGet("/admin/events").then(listOf));
-  const pub = useFetch(getEvents);
   const [eventId, setEventId] = useState("");
   const [type, setType] = useState("participant");
+  const [status, setStatus] = useState("");
   const [tick, setTick] = useState(0);
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState(null);
+  const pub = useFetch(getEvents, [tick]); // dimuat ulang setelah setujui/tolak agar kuota ikut berubah
   const ev = (events.data || []).find((e) => String(e.id) === String(eventId)) || events.data?.[0];
   const regs = useFetch(
-    () => (ev ? adminGet("/admin/registrations", { event_id: ev.id, type, page }) : Promise.resolve(null)),
-    [ev?.id, type, page, tick]
+    () => (ev ? adminGet("/admin/registrations", { event_id: ev.id, type, page, ...(status && { status }) }) : Promise.resolve(null)),
+    [ev?.id, type, status, page, tick]
   );
   const rows = listOf(regs.data);
   const act = useAction();
-  const filled = (pub.data || []).find((e) => e.id === ev?.id)?.participants_count ?? 0;
+  const pubEv = (pub.data || []).find((e) => e.id === ev?.id);
+  const filled = pubEv?.participants_count ?? 0;
+  const committeeFilled = pubEv?.committee_count ?? 0;
+  const committeeTotal = pubEv?.committee_quota ?? ev?.committee_quota ?? 0;
+  const slots = pubEv?.committee_slots || ev?.committee_slots || [];
 
   const decide = async (id, action) => {
     if (await act.run(() => adminPost(`/admin/registrations/${id}/${action}`, {}), action === "approve" ? "Pendaftaran disetujui." : "Pendaftaran ditolak.")) {
@@ -417,14 +422,32 @@ export function AdminEventValidation() {
               {(events.data || []).map((e) => <option key={e.id} value={e.id}>{e.title}</option>)}
             </select>
           </label>
-          {ev && (
+          {ev && (isP ? (
             <div className="va-card va-quota">
               <small>Kuota peserta (Approved)</small>
               <div><strong>{filled} / {ev.quota || "∞"}</strong><span className="v-event-bar"><span style={{ width: `${ev.quota ? Math.min(100, (filled / ev.quota) * 100) : 0}%` }} /></span></div>
             </div>
-          )}
+          ) : (
+            <div className="va-card va-quota">
+              <small>Kuota panitia (Approved)</small>
+              <div><strong>{committeeFilled} / {committeeTotal || "∞"}</strong><span className="v-event-bar"><span style={{ width: `${committeeTotal ? Math.min(100, (committeeFilled / committeeTotal) * 100) : 0}%` }} /></span></div>
+              <div className="v-slot-list">
+                <small>Kuota per bagian kepanitiaan</small>
+                {slots.map((sl) => {
+                  const full = sl.quota > 0 && sl.filled >= sl.quota;
+                  return (
+                    <div className="v-slot-row" key={sl.position}>
+                      <div className="v-slot-top"><span>{sl.position}</span><strong className={full ? "full" : ""}>{sl.filled} / {sl.quota || "∞"}{full ? " · Penuh" : ""}</strong></div>
+                      <span className="v-event-bar"><span style={{ width: `${sl.quota ? Math.min(100, (sl.filled / sl.quota) * 100) : 0}%` }} /></span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
         <Chips value={type} onChange={(v) => { setType(v); setPage(1); }} options={[["Peserta (Pengunjung)", "participant"], ["Panitia (Anggota)", "committee"]]} />
+        <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={[["Semua status", ""], ["Pending", "pending"], ["Approved", "approved"], ["Rejected", "rejected"]]} />
         <Notice error={act.error} ok={act.ok} />
         <DataState loading={regs.loading} error={regs.error}>
           <table className="v-dtable va-table">
@@ -481,6 +504,8 @@ export function AdminEventValidation() {
             ["Email", detail.user?.email],
             ["NIM", detail.user?.member_profile?.nim || "-"],
             ["Nomor HP", detail.user?.member_profile?.phone || "-"],
+            ["Fakultas", detail.guest_faculty || "-"],
+            ["Program studi", detail.guest_prodi || "-"],
             ["Bagian", detail.position],
             ["Status", <Pill key="s" s={detail.status} />],
             ["Divalidasi", detail.validated_at ? `${detail.admin?.name || "Admin VES"} · ${when(detail.validated_at)}` : "-"],
@@ -661,11 +686,26 @@ const EVENT_FIELDS = [
   { name: "status", label: "Status", type: "select", default: "open", options: [["Open", "open"], ["Closed", "closed"], ["Finished", "finished"]] },
 ];
 
+/** Kuota panitia: total + per bagian kepanitiaan. 0 = tanpa batas. */
+const COMMITTEE_FIELDS = [
+  { name: "committee_quota", label: "Kuota panitia (total)", type: "number", min: 0, default: 0, hint: "0 = tanpa batas." },
+  { name: "committee_quota_acara", label: "Kuota bagian Acara", type: "number", min: 0, default: 0 },
+  { name: "committee_quota_pdd", label: "Kuota bagian PDD", type: "number", min: 0, default: 0 },
+  { name: "committee_quota_humas", label: "Kuota bagian Humas", type: "number", min: 0, default: 0 },
+  { name: "committee_quota_perlengkapan", label: "Kuota bagian Perlengkapan", type: "number", min: 0, default: 0 },
+];
+const EVENT_FORM_FIELDS = [...EVENT_FIELDS, ...COMMITTEE_FIELDS];
+
+/** committee_slots dari API -> field form (committee_quota_acara, dan seterusnya) */
+const committeeToForm = (r) =>
+  Object.fromEntries((r.committee_slots || []).map((sl) => [`committee_quota_${sl.position.toLowerCase()}`, sl.quota]));
+
 export function AdminEvents() {
-  const ed = useEditor("/admin/events", EVENT_FIELDS, (r) => ({ ...r, event_date: dt(r.event_date), registration_deadline: dt(r.registration_deadline) }));
+  const ed = useEditor("/admin/events", EVENT_FORM_FIELDS, (r) => ({ ...r, event_date: dt(r.event_date), registration_deadline: dt(r.registration_deadline), ...committeeToForm(r) }));
   const { data, loading, error } = useFetch(() => adminGet("/admin/events").then(listOf), [ed.tick]);
   const pub = useFetch(getEvents, [ed.tick]);
   const countOf = (id) => (pub.data || []).find((e) => e.id === id)?.participants_count ?? 0;
+  const committeeOf = (id) => (pub.data || []).find((e) => e.id === id)?.committee_count ?? 0;
 
   if (ed.editing) {
     return (
@@ -673,6 +713,13 @@ export function AdminEvents() {
         <Head title={ed.editing.id ? "Ubah Event" : "Tambah Event"} sub="Lengkapi data event atau turnamen." />
         <form className="va-card va-form va-grid-event" onSubmit={ed.save}>
           {EVENT_FIELDS.map((f) => <Field key={f.name} f={f} form={ed.form} setForm={ed.setForm} />)}
+          <div className="va-committee-box">
+            <h3>Kuota Panitia</h3>
+            <p>Kuota dihitung dari panitia yang disetujui (Approved). Total kuota panitia berlaku untuk seluruh bagian kepanitiaan; isi 0 untuk tanpa batas.</p>
+            <div className="va-committee-grid">
+              {COMMITTEE_FIELDS.map((f) => <Field key={f.name} f={f} form={ed.form} setForm={ed.setForm} />)}
+            </div>
+          </div>
           <div className="va-span-all"><Notice error={ed.act.error} /><FormActions busy={ed.act.busy} onCancel={() => ed.setEditing(null)} /></div>
         </form>
       </Admin>
@@ -681,20 +728,20 @@ export function AdminEvents() {
 
   return (
     <Admin title="Kelola Agenda / Event">
-      <Head title="Kelola Agenda / Event" sub="Atur event, batas pendaftaran, kuota, dan status." action={<button type="button" className="btn-primary va-add" onClick={() => ed.open(null)}>+ Tambah Event</button>} />
+      <Head title="Kelola Agenda / Event" sub="Atur event, batas pendaftaran, kuota peserta dan panitia, serta status." action={<button type="button" className="btn-primary va-add" onClick={() => ed.open(null)}>+ Tambah Event</button>} />
       <Notice error={ed.act.error} ok={ed.act.ok} />
       <DataState loading={loading} error={error}>
         <table className="v-dtable va-table">
-          <thead><tr><th>Judul</th><th>Lokasi</th><th>Tanggal</th><th>Batas Daftar</th><th>Peserta / Kuota</th><th>Status</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Judul</th><th>Lokasi</th><th>Tanggal</th><th>Batas Daftar</th><th>Peserta / Kuota</th><th>Panitia / Kuota</th><th>Status</th><th>Aksi</th></tr></thead>
           <tbody>
             {(data || []).map((e) => (
               <tr key={e.id}>
                 <td><strong>{e.title}</strong></td><td>{e.location || "-"}</td><td>{fmtDate(e.event_date)}</td><td>{fmtDate(e.registration_deadline)}</td>
-                <td>{countOf(e.id)}/{e.quota || "∞"}</td><td><Pill s={e.status} /></td>
+                <td>{countOf(e.id)}/{e.quota || "∞"}</td><td>{committeeOf(e.id)}/{e.committee_quota || "∞"}</td><td><Pill s={e.status} /></td>
                 <td className="va-actions"><Edit onClick={() => ed.open(e)} /><Del onClick={() => ed.remove(e)} /></td>
               </tr>
             ))}
-            {data?.length === 0 && <tr><td colSpan={7} className="va-empty">Belum ada event.</td></tr>}
+            {data?.length === 0 && <tr><td colSpan={8} className="va-empty">Belum ada event.</td></tr>}
           </tbody>
         </table>
       </DataState>

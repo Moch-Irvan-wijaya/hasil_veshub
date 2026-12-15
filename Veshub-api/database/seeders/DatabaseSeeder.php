@@ -36,14 +36,14 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        // ===== 48 anggota Approved (member@veshub.com = anggota pertama) =====
+        // ===== 48 anggota Approved (anggota01@student.upnjatim.ac.id = anggota pertama) =====
         $n = 0;
         foreach ($divisions as $i => $d) {
             for ($k = 0; $k < $d[2]; $k++) {
                 $n++;
                 $uid = DB::table('users')->insertGetId([
                     'name' => $n === 1 ? 'Anggota Contoh' : 'Anggota '.str_pad($n, 2, '0', STR_PAD_LEFT),
-                    'email' => $n === 1 ? 'member@veshub.com' : 'anggota'.str_pad($n, 2, '0', STR_PAD_LEFT).'@student.upnjatim.ac.id',
+                    'email' => $n === 1 ? 'anggota01@student.upnjatim.ac.id' : 'anggota'.str_pad($n, 2, '0', STR_PAD_LEFT).'@student.upnjatim.ac.id',
                     'password' => $n === 1 ? Hash::make('member123') : $pw,
                     'role' => 'member', 'status' => 'approved', 'admin_id' => $adminId,
                     'validated_at' => $now, 'created_at' => $now, 'updated_at' => $now,
