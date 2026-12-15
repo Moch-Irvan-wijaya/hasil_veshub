@@ -110,6 +110,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/orders', [AdminOrderController::class, 'index']);
         Route::get('/orders/{id}', [AdminOrderController::class, 'show']);
         Route::post('/orders/{id}/validate-payment', [AdminOrderController::class, 'validatePayment']);
+        Route::post('/orders/{id}/pickup', [AdminOrderController::class, 'confirmPickup']);
 
         Route::post('/uploads/image', [UploadController::class, 'image']);
 

@@ -171,6 +171,7 @@ class OrderService
             'total_price' => (float) $order->total_price,
             'note' => $order->note,
             'created_at' => $order->created_at,
+            'picked_up_at' => $order->picked_up_at,
             'buyer_name' => $order->user?->name ?? $order->guest_name,
             'is_member' => (bool) $order->user_id,
             'items' => $order->items->map(fn ($it) => [

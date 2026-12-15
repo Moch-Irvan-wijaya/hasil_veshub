@@ -11,6 +11,8 @@ class Order extends Model
         'discount_amount', 'total_price', 'status', 'note',
     ];
 
+    protected $casts = ['picked_up_at' => 'datetime'];
+
     public function user()
     {
         return $this->belongsTo(User::class);

@@ -51,6 +51,7 @@ const Rows = ({ rows }) => (
 );
 
 const when = (v) => (v ? `${fmtDate(v)} ${fmtTime(v)}` : "-");
+const day = (d) => (d ? fmtDate(`${d} 00:00`) : "-"); // tanggal "YYYY-MM-DD" dari grafik
 const dt = (v) => (v ? toWIB(v).slice(0, 16).replace(" ", "T") : "");
 const phoneMask = (p) => (p ? `${String(p).slice(0, 4)}xxxx` : "-");
 const STATUS_LABEL = { pending: "Pending", approved: "Approved", rejected: "Rejected", waiting_validation: "Waiting Validation", paid: "Paid", open: "Open", closed: "Closed", finished: "Finished" };
@@ -58,10 +59,31 @@ const Pill = ({ s }) => <span className={`v-pill v-pill-${s}`}>{STATUS_LABEL[s] 
 const Del = ({ onClick }) => <button type="button" className="va-btn va-btn-red" onClick={onClick}>Hapus</button>;
 const Edit = ({ onClick }) => <button type="button" className="va-btn va-btn-dark" onClick={onClick}>Edit</button>;
 
+/** Grafik batang sederhana (tanpa library): rows = [{date, value, title}] */
+function BarChart({ rows, label }) {
+  const max = Math.max(1, ...rows.map((r) => r.value));
+  const total = rows.reduce((n, r) => n + r.value, 0);
+  return (
+    <figure className="va-chart" aria-label={`${label}: total ${total}`}>
+      <div className="va-chart-bars">
+        {rows.map((r) => (
+          <div key={r.date} className="va-chart-col" title={r.title}>
+            <span className="va-chart-val">{r.value || ""}</span>
+            <div className="va-chart-bar" style={{ height: `${(r.value / max) * 100}%` }} />
+            <span className="va-chart-day">{Number(r.date.slice(8))}</span>
+          </div>
+        ))}
+      </div>
+      <figcaption>{label} · total {total} pesanan · {day(rows[0]?.date)} – {day(rows.at(-1)?.date)}</figcaption>
+    </figure>
+  );
+}
+
 /* ================= A01 DASHBOARD ================= */
 export function AdminDashboard() {
   const { data: s, loading, error } = useFetch(() => adminGet("/admin/dashboard"));
   const paid = useFetch(() => adminGet("/admin/orders", { status: "paid" }).then(listOf));
+  const [range, setRange] = useState(14);
 
   return (
     <Admin title="Dashboard Ringkasan">
@@ -78,6 +100,15 @@ export function AdminDashboard() {
                 <div className="va-stat" key={l}><span>{l}</span><strong className={tone}>{v}</strong><small>{sub}</small></div>
               ))}
             </div>
+
+            <div className="va-chart-head">
+              <h2 className="va-h2">Pembelian Merchandise</h2>
+              <Chips value={range} onChange={setRange} options={[["2 Minggu", 14], ["1 Bulan", 30]]} />
+            </div>
+            <BarChart
+              label={`Pesanan per hari, ${range === 14 ? "2 minggu" : "1 bulan"} terakhir`}
+              rows={(s.daily_orders || []).slice(-range).map((d) => ({ date: d.date, value: d.total, title: `${day(d.date)}: ${d.total} pesanan (${d.paid} paid)` }))}
+            />
 
             <h2 className="va-h2">Antrean Validasi</h2>
             <div className="va-queue">
@@ -315,15 +346,30 @@ export function AdminTransactions() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState(null);
+  const [tick, setTick] = useState(0);
+  const act = useAction();
   const { data, loading, error } = useFetch(
     () => adminGet("/admin/orders", { page, ...(status && { status }), ...(search && { search }) }),
-    [status, search, page]
+    [status, search, page, tick]
   );
+  const stats = useFetch(() => adminGet("/admin/dashboard"));
   const rows = listOf(data);
+
+  const confirmPickup = async (o) => {
+    if (!window.confirm(`Tandai pesanan ${o.order_code} sudah diambil? Status ini tidak bisa dikembalikan menjadi "Belum".`)) return;
+    if (await act.run(() => adminPost(`/admin/orders/${o.id}/pickup`), `Pesanan ${o.order_code} ditandai sudah diambil.`)) setTick((t) => t + 1);
+  };
 
   return (
     <Admin title="Riwayat Transaksi">
       <Head title="Riwayat Transaksi" sub="Semua pesanan merchandise beserta status pembayaran dan validasinya." />
+      {stats.data?.daily_orders && (
+        <BarChart
+          label="Pembelian Paid per hari, 1 bulan terakhir"
+          rows={stats.data.daily_orders.map((d) => ({ date: d.date, value: d.paid, title: `${day(d.date)}: ${d.paid} pesanan paid · ${rupiah(d.paid_amount)}` }))}
+        />
+      )}
+      <Notice error={act.error} ok={act.ok} />
       <form className="va-tx-filter" onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setPage(1); }}>
         <Chips value={status} onChange={(v) => { setStatus(v); setPage(1); }} options={TX_FILTERS} />
         <label className="v-field va-search">
@@ -333,7 +379,7 @@ export function AdminTransactions() {
       </form>
       <DataState loading={loading} error={error}>
         <table className="v-dtable va-table">
-          <thead><tr><th>Kode</th><th>Tanggal</th><th>Pembeli</th><th>Tipe</th><th>Total</th><th>Status</th><th>Divalidasi</th><th>Aksi</th></tr></thead>
+          <thead><tr><th>Kode</th><th>Tanggal</th><th>Pembeli</th><th>Tipe</th><th>Total</th><th>Status</th><th>Divalidasi</th><th>Aksi</th><th>Konfirmasi Pengambilan</th></tr></thead>
           <tbody>
             {rows.map((o) => (
               <tr key={o.id}>
@@ -345,9 +391,16 @@ export function AdminTransactions() {
                 <td><Pill s={o.status} /></td>
                 <td>{o.payment?.validated_at ? `${o.payment.validated_by || "Admin VES"} · ${fmtDate(o.payment.validated_at)}` : "-"}</td>
                 <td><button type="button" className="va-btn va-btn-dark" onClick={() => setDetail(o)}>Detail</button></td>
+                <td>
+                  {o.picked_up_at ? (
+                    <span className="v-pill v-pill-paid" title={when(o.picked_up_at)}>Sudah diambil · {fmtDate(o.picked_up_at)}</span>
+                  ) : o.status === "paid" ? (
+                    <button type="button" className="va-btn va-btn-dark" disabled={act.busy} onClick={() => confirmPickup(o)}>Belum · Tandai sudah</button>
+                  ) : "-"}
+                </td>
               </tr>
             ))}
-            {rows.length === 0 && <tr><td colSpan={8} className="va-empty">Tidak ada transaksi pada filter ini.</td></tr>}
+            {rows.length === 0 && <tr><td colSpan={9} className="va-empty">Tidak ada transaksi pada filter ini.</td></tr>}
           </tbody>
         </table>
         {data && <p className="va-note">Menampilkan {rows.length} dari {data.total ?? rows.length} transaksi.</p>}
@@ -367,6 +420,7 @@ export function AdminTransactions() {
             ["Status", <Pill key="s" s={detail.status} />],
             ...(detail.payment?.rejection_reason ? [["Alasan ditolak", detail.payment.rejection_reason]] : []),
             ["Divalidasi", detail.payment?.validated_at ? `${detail.payment.validated_by || "Admin VES"} · ${when(detail.payment.validated_at)}` : "-"],
+            ["Pengambilan", detail.picked_up_at ? `Sudah diambil · ${when(detail.picked_up_at)}` : "Belum diambil"],
           ]} />
           {detail.payment?.proof_url && (
             <a href={detail.payment.proof_url} target="_blank" rel="noreferrer" className="va-proof va-proof-sm">

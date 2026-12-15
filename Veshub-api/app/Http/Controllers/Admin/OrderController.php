@@ -54,4 +54,25 @@ class OrderController extends Controller
             'data' => $this->orders->present($order, true),
         ]);
     }
+
+    /** Konfirmasi barang sudah diambil di kampus. Sekali "sudah", tidak bisa dibatalkan. */
+    public function confirmPickup(Request $request, $id)
+    {
+        $order = Order::findOrFail($id);
+        if ($order->status !== 'paid') {
+            return response()->json(['success' => false, 'message' => 'Hanya pesanan yang sudah lunas yang bisa dikonfirmasi pengambilannya.'], 422);
+        }
+        // Kondisi di WHERE supaya dua klik bersamaan tidak menimpa waktu pengambilan
+        $updated = Order::whereKey($order->id)->whereNull('picked_up_at')
+            ->update(['picked_up_at' => now(), 'picked_up_by' => $request->user()->id]);
+        if (! $updated) {
+            return response()->json(['success' => false, 'message' => 'Pesanan ini sudah dikonfirmasi diambil.'], 422);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pesanan ditandai sudah diambil.',
+            'data' => $this->orders->present($order->fresh(), true),
+        ]);
+    }
 }
